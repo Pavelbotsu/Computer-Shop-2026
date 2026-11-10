@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { formatPrice } from "@/lib/format";
+import { productImageAlt } from "@/lib/products/images";
 import { PRODUCT_TYPE_LABELS, type Product } from "@/lib/products/types";
 import DescriptionToggle from "./DescriptionToggle";
 import styles from "./products.module.css";
@@ -14,7 +15,7 @@ export default function ProductCard({ product }: { product: Product }) {
     <article className={styles.card} aria-labelledby={headingId}>
       <Image
         src={product.image}
-        alt={`Grafika kategorii: ${category}`}
+        alt={productImageAlt(product)}
         width={96}
         height={96}
         className={styles.image}

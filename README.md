@@ -93,7 +93,7 @@ tests/                                   testy Vitest
 ## Dane i kontrakt repozytorium
 
 - `data/products.json` tworzy `scripts/generate-products.mjs` (PRNG mulberry32, ziarno 1401). Dwa uruchomienia z
-  tym samym ziarnem dają identyczny plik (ten sam SHA-256 `3af20016…4261d3` przy zakończeniach linii LF).
+  tym samym ziarnem dają identyczny plik (ten sam SHA-256 `5fc5cf79…e8db02e` przy zakończeniach linii LF).
 - Zawartość: 4 kategorie po 25 produktów, 20 produktów z `amount = 0` (w każdej kategorii), nazwy z polskimi
   znakami, nazwy zapisane w całości wielkimi oraz małymi literami, kilka par identycznych nazw z różnymi `id`
   (np. 10 i 50), nazwa różniąca się tylko wielkością liter (3 i 23) oraz nazwa zapisana w Unicode NFD (`id` 15).
@@ -122,11 +122,11 @@ Fixture: `tests/fixtures.ts` (do ponownego użycia przy adapterze bazy w Lab 08)
 
 ## Testy
 
-Vitest, 53 testy w 4 plikach `tests/`: oba kierunki sortowania i remisy, fixture nazw bez mutowania wejścia, filtry
+Vitest, 54 testy w 4 plikach `tests/`: oba kierunki sortowania i remisy, fixture nazw bez mutowania wejścia, filtry
 dostępności i kategorii, pusta lista, `null` dla nieznanego ID, odrzucenie Promise przy awarii źródła; walidator
 odrzuca duplikat `id` i `code`, ujemną cenę, 2147483648 w `id`/`price`/`amount`, niepoprawne daty (30 lutego,
 brak milisekund, strefa inna niż UTC, rok 0000, format akceptowany przez `Date.parse`), U+0000 i samotne surogaty;
-`data/products.json` przechodzi walidację i spełnia wymagania zbioru; pusty katalog renderuje komunikat;
+`data/products.json` przechodzi walidację, spełnia wymagania zbioru i wskazuje istniejące grafiki; pusty katalog renderuje komunikat;
 parametry API (poprawne wartości, nieznane i powtórzone parametry).
 
 ## Wynik sprawdzeń (2026-11-10, Windows 11, Node 24.1.0, npm 11.6.2)
@@ -135,7 +135,7 @@ parametry API (poprawne wartości, nieznane i powtórzone parametry).
 | --- | --- |
 | `npm ci` | OK |
 | `npm run lint` | OK, bez błędów i ostrzeżeń |
-| `npm run test` | OK — 4 pliki, 53 testy |
+| `npm run test` | OK — 4 pliki, 54 testy |
 | `npm run build` | OK; `/product-list` i `/api/products` dynamiczne (ƒ), pozostałe statyczne (○) |
 | `npm run start` | `/`, `/product-list`, `/basket`, `/order-history`, `/about` → 200; `/nope` → 404 z własnym widokiem |
 | API | `?type=cpu&stock=unavailable&sort=newest` → 200; `?type=psu&x=1` → 400 z listą błędów; `?type=cpu&type=gpu` → 400 |
@@ -264,8 +264,16 @@ Style: `app/globals.css` + CSS Module dla kart produktów, kontrast tekstu co na
 ## Grafiki i źródła
 
 - `public/images/products/{cpu,gpu,ram,disk}.webp` — własne grafiki zastępcze generowane skryptem
-  `scripts/generate-images.mjs` (autor projektu); do dowolnego użytku w projekcie. `Image` z `width`/`height` 96 i
-  opisowym `alt`.
+  `scripts/generate-images.mjs` (autor projektu); do dowolnego użytku w projekcie. Używane przez wszystkie
+  produkty, dla których nie ma prawdziwej grafiki.
+- `public/images/products/intel-core-ultra-5.webp`, `intel-core-ultra-7.webp` — oficjalne odznaki procesorów
+  Intel Core Ultra 5 i Core Ultra 7 (przeskalowane do 400×400 px, WebP). Generator przypisuje je produktom z
+  modelem „Core Ultra 5 245K” (id 5, 29, 85) i „Core Ultra 7 265K” (id 17); test sprawdza, że każdy URL `image`
+  wskazuje istniejący plik. Prawo wykorzystania: „Intel”, „Intel Core” i odznaki są znakami towarowymi Intel
+  Corporation; użyte wyłącznie do identyfikacji sprzedawanych modeli w niekomercyjnym projekcie dydaktycznym, bez
+  sugerowania powiązania z Intel. Grafiki nie są objęte wolną licencją. Źródło: dostarczone przez autora projektu.
+- `Image` ma `width`/`height` 96 i `alt`: dla odznak nazwa modelu (np. „Logo Intel Core Ultra 5”), dla grafik
+  zastępczych kategoria (`lib/products/images.ts`).
 - Dokumentacja Next.js 16 (lokalnie w `node_modules/next/dist/docs`): Project Structure, Layouts and Pages,
   Linking and Navigating, Server and Client Components, Fetching Data, Error Handling, `error.js` (`retry()`),
   `not-found.js`, `loading.js`, `connection`, Route Handlers, Image, public folder; create-next-app; ESLint CLI.
@@ -278,7 +286,8 @@ Style: `app/globals.css` + CSS Module dla kart produktów, kontrast tekstu co na
   i spójności między procesami — to zadanie bazy w Lab 08.
 - Katalog renderuje wszystkie 100 produktów bez paginacji; filtry w interfejsie i szczegóły produktu w Lab 07.
 - `error.tsx` istnieje tylko w sekcji katalogu; błąd w layoucie katalogu lub root layoucie nie ma własnej granicy.
-- Grafiki są wspólne dla kategorii (4 pliki), nie dla poszczególnych produktów.
+- Prawdziwe grafiki (odznaki Intel) mają tylko 4 procesory; pozostałe produkty używają wspólnej grafiki
+  zastępczej kategorii. Odznaka Intel Core 7 nie została dodana, bo w danych nie ma modelu z tej serii.
 - `npm audit` zgłasza 8 problemów, w tym krytyczne dla `next` 16.0.0–16.4.0 (RCE w optymalizacji obrazów SVG,
   RCE w `use cache`, DoS w Server Actions; poprawka w 16.4.6). Wersję 16.3.8 pozostawiłem, bo przypina ją
   prowadzący dla grupy. Aplikacja nie używa obrazów SVG w `Image`, `use cache` ani Server Actions; przed

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PRODUCT_TYPES } from "@/lib/products/types";
 import { isUtcTimestamp, ProductValidationError, validateProducts } from "@/lib/products/validation";
@@ -113,6 +113,12 @@ describe("data/products.json", () => {
     for (const type of PRODUCT_TYPES) {
       expect(data.some((p) => p.type === type)).toBe(true);
       expect(data.some((p) => p.type === type && p.amount === 0)).toBe(true);
+    }
+  });
+
+  it("points every image URL at an existing file in public/", () => {
+    for (const image of new Set(data.map((p) => p.image))) {
+      expect(existsSync(`public${image}`), image).toBe(true);
     }
   });
 

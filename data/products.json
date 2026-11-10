@@ -52,7 +52,7 @@
     "amount": 26,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-09-07T20:04:09.878Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/intel-core-ultra-5.webp"
   },
   {
     "id": 6,
@@ -184,7 +184,7 @@
     "amount": 2,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-08-15T11:12:38.570Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/intel-core-ultra-7.webp"
   },
   {
     "id": 18,
@@ -316,7 +316,7 @@
     "amount": 77,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-04-28T00:28:42.809Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/intel-core-ultra-5.webp"
   },
   {
     "id": 30,
@@ -932,7 +932,7 @@
     "amount": 1,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-06-24T21:27:04.618Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/intel-core-ultra-5.webp"
   },
   {
     "id": 86,

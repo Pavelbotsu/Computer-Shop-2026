@@ -56,6 +56,12 @@ const SPEC = {
   },
 };
 const TYPES = Object.keys(SPEC);
+
+// Real badge images for models that have one; every other product uses its category placeholder.
+const MODEL_IMAGES = {
+  "Core Ultra 5 245K": "/images/products/intel-core-ultra-5.webp",
+  "Core Ultra 7 265K": "/images/products/intel-core-ultra-7.webp",
+};
 const CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const FROM = Date.UTC(2024, 0, 1);
 const TO = Date.UTC(2026, 9, 1);
@@ -84,7 +90,11 @@ for (let id = 1; id <= COUNT; id++) {
   // Round robin over categories: each category gets exactly 25 products.
   const type = TYPES[(id - 1) % TYPES.length];
   const spec = SPEC[type];
-  const name = caseVariant(`${choose(spec.brands)} ${choose(spec.models)} ${choose(spec.extras)}`);
+  // Same draw order as before (brand, model, extra), so the data set stays the same.
+  const brand = choose(spec.brands);
+  const model = choose(spec.models);
+  const extra = choose(spec.extras);
+  const name = caseVariant(`${brand} ${model} ${extra}`);
   const price = between(spec.zloty[0], spec.zloty[1]) * 100 + choose([0, 0, 1, 49, 99]);
   products.push({
     id,
@@ -95,7 +105,7 @@ for (let id = 1; id <= COUNT; id++) {
     amount: rnd() < 0.2 ? 0 : between(1, 80),
     description: spec.description,
     date: new Date(FROM + Math.floor(rnd() * (TO - FROM))).toISOString(),
-    image: `/images/products/${type}.webp`,
+    image: MODEL_IMAGES[model] ?? `/images/products/${type}.webp`,
   });
 }
 

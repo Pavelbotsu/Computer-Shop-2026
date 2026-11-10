@@ -1,0 +1,117 @@
+// Deterministic generator of data/products.json (100 products).
+// Usage: node scripts/generate-products.mjs [seed]     default seed: 1401
+// The same seed always gives a byte-identical file.
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const COUNT = 100;
+const seedArg = process.argv[2] ?? "1401";
+const seed = Number(seedArg);
+if (!Number.isSafeInteger(seed)) throw new Error(`Seed must be an integer, got "${seedArg}"`);
+
+// mulberry32 — a small, well-known seeded pseudo-random generator.
+function mulberry32(state) {
+  return function next() {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const rnd = mulberry32(seed);
+const between = (min, max) => min + Math.floor(rnd() * (max - min + 1));
+const choose = (list) => list[between(0, list.length - 1)];
+
+const SPEC = {
+  cpu: {
+    brands: ["Procesor AMD", "Procesor Intel", "CPU"],
+    models: ["Ryzen 5 9600X", "Ryzen 7 9800X3D", "Ryzen 9 9950X", "Core Ultra 5 245K", "Core Ultra 7 265K", "Core i5-14400F"],
+    extras: ["BOX", "OEM", "z chłodzeniem", "wersja specjalna"],
+    zloty: [399, 3499],
+    description: "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
+  },
+  gpu: {
+    brands: ["Karta graficzna", "GPU", "Grafika"],
+    models: ["GeForce RTX 5060 Ti", "GeForce RTX 5070", "GeForce RTX 5080", "Radeon RX 9060 XT", "Radeon RX 9070", "Arc B570"],
+    extras: ["OC", "Gaming", "Biała edycja", "dwa wentylatory"],
+    zloty: [999, 7499],
+    description: "Karta graficzna do gier i pracy twórczej. Obsługa śledzenia promieni.",
+  },
+  ram: {
+    brands: ["Pamięć RAM", "Moduł pamięci", "RAM"],
+    models: ["DDR5 16 GB 5200 MHz", "DDR5 32 GB 6000 MHz", "DDR5 64 GB 6400 MHz", "DDR4 8 GB 3200 MHz", "DDR4 32 GB 3600 MHz"],
+    extras: ["CL30", "RGB", "zestaw dwóch modułów", "niskoprofilowa"],
+    zloty: [99, 1799],
+    description: "Pamięć operacyjna o niskich opóźnieniach. Dożywotnia gwarancja.",
+  },
+  disk: {
+    brands: ["Dysk SSD", "Dysk HDD", "Dysk zewnętrzny"],
+    models: ["NVMe 500 GB", "NVMe 1 TB", "NVMe 2 TB", "SATA 1 TB", "4 TB 5400 obr./min", "8 TB 7200 obr./min"],
+    extras: ["Gen4", "Gen5", "z radiatorem", "szyfrowanie sprzętowe"],
+    zloty: [119, 2899],
+    description: "Nośnik danych o wysokiej trwałości. Niskie zużycie energii.",
+  },
+};
+const TYPES = Object.keys(SPEC);
+const CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const FROM = Date.UTC(2024, 0, 1);
+const TO = Date.UTC(2026, 9, 1);
+
+const codes = new Set();
+function nextCode() {
+  for (;;) {
+    let code = "";
+    for (let i = 0; i < 10; i++) code += CODE_CHARS[between(0, CODE_CHARS.length - 1)];
+    if (!codes.has(code)) {
+      codes.add(code);
+      return code;
+    }
+  }
+}
+
+function caseVariant(text) {
+  const variant = choose(["keep", "keep", "keep", "upper", "lower"]);
+  if (variant === "upper") return text.toUpperCase();
+  if (variant === "lower") return text.toLowerCase();
+  return text;
+}
+
+const products = [];
+for (let id = 1; id <= COUNT; id++) {
+  // Round robin over categories: each category gets exactly 25 products.
+  const type = TYPES[(id - 1) % TYPES.length];
+  const spec = SPEC[type];
+  const name = caseVariant(`${choose(spec.brands)} ${choose(spec.models)} ${choose(spec.extras)}`);
+  const price = between(spec.zloty[0], spec.zloty[1]) * 100 + choose([0, 0, 1, 49, 99]);
+  products.push({
+    id,
+    code: nextCode(),
+    name,
+    type,
+    price,
+    amount: rnd() < 0.2 ? 0 : between(1, 80),
+    description: spec.description,
+    date: new Date(FROM + Math.floor(rnd() * (TO - FROM))).toISOString(),
+    image: `/images/products/${type}.webp`,
+  });
+}
+
+// Fixed edge cases, independent of random draws:
+// 1. at least one product with zero stock in every category,
+for (let i = 0; i < TYPES.length; i++) products[i].amount = 0;
+// 2. two identical names with different ids (same category: ids 10 and 50 are both gpu),
+products[49].name = products[9].name;
+// 3. a name with Polish letters written in decomposed Unicode (NFD),
+products[14].name = "Pamięć RAM DDR5 32 GB żółta seria Łódź".normalize("NFD");
+// 4. a name equal to another one except for letter case.
+products[22].name = products[2].name.toUpperCase() === products[2].name
+  ? products[2].name.toLowerCase()
+  : products[2].name.toUpperCase();
+
+const outFile = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "products.json");
+mkdirSync(dirname(outFile), { recursive: true });
+writeFileSync(outFile, `${JSON.stringify(products, null, 2)}\n`, "utf8");
+console.log(`Generated ${products.length} products with seed ${seed} → ${outFile}`);

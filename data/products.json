@@ -2,7 +2,7 @@
   {
     "id": 1,
     "code": "9MB74V001M",
-    "name": "CPU Ryzen 5 9600X wersja specjalna",
+    "name": "Procesor desktopowy Ryzen 5 9600X wersja specjalna",
     "type": "cpu",
     "price": 92700,
     "amount": 0,
@@ -46,7 +46,7 @@
   {
     "id": 5,
     "code": "JJ62SHL31L",
-    "name": "procesor intel core ultra 5 245k z chłodzeniem",
+    "name": "cpu core ultra 5 245k z chłodzeniem",
     "type": "cpu",
     "price": 105901,
     "amount": 26,
@@ -90,7 +90,7 @@
   {
     "id": 9,
     "code": "L99PLYS1S2",
-    "name": "Procesor AMD Ryzen 9 9950X z chłodzeniem",
+    "name": "Procesor Ryzen 9 9950X z chłodzeniem",
     "type": "cpu",
     "price": 152601,
     "amount": 71,
@@ -134,7 +134,7 @@
   {
     "id": 13,
     "code": "2PDWTEYZ70",
-    "name": "CPU Core i5-14400F wersja specjalna",
+    "name": "Procesor desktopowy Core i5-14400F wersja specjalna",
     "type": "cpu",
     "price": 48900,
     "amount": 73,
@@ -178,7 +178,7 @@
   {
     "id": 17,
     "code": "BZ5D1KVDG6",
-    "name": "Procesor Intel Core Ultra 7 265K z chłodzeniem",
+    "name": "CPU Core Ultra 7 265K z chłodzeniem",
     "type": "cpu",
     "price": 316800,
     "amount": 2,
@@ -222,7 +222,7 @@
   {
     "id": 21,
     "code": "IAZ2U83IHR",
-    "name": "procesor amd ryzen 7 9800x3d oem",
+    "name": "procesor ryzen 7 9800x3d oem",
     "type": "cpu",
     "price": 99501,
     "amount": 0,
@@ -266,7 +266,7 @@
   {
     "id": 25,
     "code": "RXAI4ERCPQ",
-    "name": "PROCESOR INTEL RYZEN 5 9600X OEM",
+    "name": "CPU RYZEN 5 9600X OEM",
     "type": "cpu",
     "price": 260849,
     "amount": 62,
@@ -310,7 +310,7 @@
   {
     "id": 29,
     "code": "NOXDW9BUMO",
-    "name": "Procesor Intel Core Ultra 5 245K z chłodzeniem",
+    "name": "CPU Core Ultra 5 245K z chłodzeniem",
     "type": "cpu",
     "price": 328001,
     "amount": 77,
@@ -354,7 +354,7 @@
   {
     "id": 33,
     "code": "60SX6DXORY",
-    "name": "procesor amd ryzen 9 9950x wersja specjalna",
+    "name": "procesor ryzen 9 9950x wersja specjalna",
     "type": "cpu",
     "price": 157301,
     "amount": 1,
@@ -398,7 +398,7 @@
   {
     "id": 37,
     "code": "MO2DI951M2",
-    "name": "CPU RYZEN 7 9800X3D OEM",
+    "name": "PROCESOR DESKTOPOWY RYZEN 7 9800X3D OEM",
     "type": "cpu",
     "price": 328600,
     "amount": 19,
@@ -442,7 +442,7 @@
   {
     "id": 41,
     "code": "NP3ZJMWA4E",
-    "name": "CPU Core i5-14400F z chłodzeniem",
+    "name": "Procesor desktopowy Core i5-14400F z chłodzeniem",
     "type": "cpu",
     "price": 79799,
     "amount": 1,
@@ -486,7 +486,7 @@
   {
     "id": 45,
     "code": "ZG21QSAVBC",
-    "name": "cpu ryzen 7 9800x3d box",
+    "name": "procesor desktopowy ryzen 7 9800x3d box",
     "type": "cpu",
     "price": 195049,
     "amount": 10,
@@ -530,7 +530,7 @@
   {
     "id": 49,
     "code": "O63ZI0V3NL",
-    "name": "CPU Ryzen 5 9600X OEM",
+    "name": "Procesor desktopowy Ryzen 5 9600X OEM",
     "type": "cpu",
     "price": 163500,
     "amount": 63,
@@ -574,7 +574,7 @@
   {
     "id": 53,
     "code": "CZGNFL2Y0F",
-    "name": "PROCESOR INTEL RYZEN 7 9800X3D BOX",
+    "name": "CPU RYZEN 7 9800X3D BOX",
     "type": "cpu",
     "price": 242700,
     "amount": 0,
@@ -618,7 +618,7 @@
   {
     "id": 57,
     "code": "SVXSUVBSRJ",
-    "name": "CPU Ryzen 7 9800X3D OEM",
+    "name": "Procesor desktopowy Ryzen 7 9800X3D OEM",
     "type": "cpu",
     "price": 316700,
     "amount": 52,
@@ -662,7 +662,7 @@
   {
     "id": 61,
     "code": "GKDPEPJNRY",
-    "name": "PROCESOR AMD RYZEN 5 9600X OEM",
+    "name": "PROCESOR RYZEN 5 9600X OEM",
     "type": "cpu",
     "price": 198401,
     "amount": 49,
@@ -706,7 +706,7 @@
   {
     "id": 65,
     "code": "COF6S01TR9",
-    "name": "cpu ryzen 7 9800x3d wersja specjalna",
+    "name": "procesor desktopowy ryzen 7 9800x3d wersja specjalna",
     "type": "cpu",
     "price": 156101,
     "amount": 6,
@@ -750,7 +750,7 @@
   {
     "id": 69,
     "code": "8B68A0J8D6",
-    "name": "Procesor Intel Ryzen 9 9950X BOX",
+    "name": "CPU Ryzen 9 9950X BOX",
     "type": "cpu",
     "price": 268500,
     "amount": 44,
@@ -794,7 +794,7 @@
   {
     "id": 73,
     "code": "KSXK3CH8MR",
-    "name": "PROCESOR INTEL CORE I5-14400F OEM",
+    "name": "CPU CORE I5-14400F OEM",
     "type": "cpu",
     "price": 133501,
     "amount": 70,
@@ -838,7 +838,7 @@
   {
     "id": 77,
     "code": "4R6SUX7LOW",
-    "name": "CPU RYZEN 7 9800X3D WERSJA SPECJALNA",
+    "name": "PROCESOR DESKTOPOWY RYZEN 7 9800X3D WERSJA SPECJALNA",
     "type": "cpu",
     "price": 257999,
     "amount": 30,
@@ -882,7 +882,7 @@
   {
     "id": 81,
     "code": "GY309FKFUR",
-    "name": "cpu ryzen 7 9800x3d z chłodzeniem",
+    "name": "procesor desktopowy ryzen 7 9800x3d z chłodzeniem",
     "type": "cpu",
     "price": 272701,
     "amount": 68,
@@ -926,7 +926,7 @@
   {
     "id": 85,
     "code": "8F42UXM7U6",
-    "name": "CPU CORE ULTRA 5 245K Z CHŁODZENIEM",
+    "name": "PROCESOR DESKTOPOWY CORE ULTRA 5 245K Z CHŁODZENIEM",
     "type": "cpu",
     "price": 304200,
     "amount": 1,
@@ -970,7 +970,7 @@
   {
     "id": 89,
     "code": "ILQLBEW2JH",
-    "name": "CPU Ryzen 5 9600X z chłodzeniem",
+    "name": "Procesor desktopowy Ryzen 5 9600X z chłodzeniem",
     "type": "cpu",
     "price": 308500,
     "amount": 25,
@@ -1014,7 +1014,7 @@
   {
     "id": 93,
     "code": "8FDKKUY5O3",
-    "name": "Procesor AMD Ryzen 9 9950X BOX",
+    "name": "Procesor Ryzen 9 9950X BOX",
     "type": "cpu",
     "price": 146901,
     "amount": 37,
@@ -1058,7 +1058,7 @@
   {
     "id": 97,
     "code": "U272IJ6CHS",
-    "name": "Procesor Intel Ryzen 9 9950X OEM",
+    "name": "CPU Ryzen 9 9950X OEM",
     "type": "cpu",
     "price": 124699,
     "amount": 17,

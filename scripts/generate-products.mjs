@@ -27,7 +27,7 @@ const choose = (list) => list[between(0, list.length - 1)];
 
 const SPEC = {
   cpu: {
-    brands: ["Procesor AMD", "Procesor Intel", "CPU"],
+    brands: ["Procesor", "CPU", "Procesor desktopowy"],
     models: ["Ryzen 5 9600X", "Ryzen 7 9800X3D", "Ryzen 9 9950X", "Core Ultra 5 245K", "Core Ultra 7 265K", "Core i5-14400F"],
     extras: ["BOX", "OEM", "z chłodzeniem", "wersja specjalna"],
     zloty: [399, 3499],

@@ -55,11 +55,12 @@ npm run generate:images   # odtwarza public/images/products/*.webp
 | `/basket` | „Koszyk nie został jeszcze zaimplementowany.” | statyczne |
 | `/order-history` | „Historia nie została jeszcze zaimplementowana.” | statyczne |
 | `/about` | informacja o sklepie i projekcie | statyczne |
+| `/api/products` | read-only API (rozszerzenie) | dynamiczne |
 | inny URL | `app/not-found.tsx` z linkami powrotu, HTTP 404 | — |
 
 ## Struktura
 
-```
+```text
 app/
   layout.tsx                 root layout: <html lang="pl">, metadane, skip link, nagłówek, stopka
   page.tsx, about/, basket/, order-history/
@@ -67,10 +68,13 @@ app/
   product-list/
     layout.tsx               layout sekcji katalogu (okruszki + nota o cenach) — przyda się dla /product-list/[id]
     page.tsx                 Server Component, czyta repozytorium
+    loading.tsx              stan ładowania (rozszerzenie)
     error.tsx                granica błędu (Client Component, retry())
+  api/products/route.ts      GET /api/products (rozszerzenie)
 components/
   SiteHeader.tsx, SiteFooter.tsx         serwerowe
   NavLink.tsx                            klient: usePathname() → aria-current i klasa .active
+  LayoutStateDemo.tsx                    klient: licznik w layoucie (rozszerzenie)
   products/ProductList.tsx, ProductCard.tsx   serwerowe
   products/DescriptionToggle.tsx         klient: rozwijanie opisu (dostaje tylko jeden string)
 lib/
@@ -78,6 +82,7 @@ lib/
   products/types.ts                      Product, ProductCriteria, ProductRepository
   products/validation.ts                 walidacja rzeczywistych danych
   products/query.ts                      klucz nazwy, filtrowanie i sortowanie (czyste funkcje)
+  products/criteria.ts                   parametry URL → ProductCriteria (API)
   products/create-repository.ts          repozytorium nad dowolnym asynchronicznym źródłem
   products/repository.ts                 import "server-only"; źródło = data/products.json
 data/products.json                       100 produktów (wygenerowane, poza public/)
@@ -88,7 +93,7 @@ tests/                                   testy Vitest
 ## Dane i kontrakt repozytorium
 
 - `data/products.json` tworzy `scripts/generate-products.mjs` (PRNG mulberry32, ziarno 1401). Dwa uruchomienia z
-  tym samym ziarnem dają identyczny plik (ten sam SHA-256 `2686fa39…c493e4`).
+  tym samym ziarnem dają identyczny plik (ten sam SHA-256 `3af20016…4261d3` przy zakończeniach linii LF).
 - Zawartość: 4 kategorie po 25 produktów, 20 produktów z `amount = 0` (w każdej kategorii), nazwy z polskimi
   znakami, nazwy zapisane w całości wielkimi oraz małymi literami, kilka par identycznych nazw z różnymi `id`
   (np. 10 i 50), nazwa różniąca się tylko wielkością liter (3 i 23) oraz nazwa zapisana w Unicode NFD (`id` 15).
@@ -117,11 +122,12 @@ Fixture: `tests/fixtures.ts` (do ponownego użycia przy adapterze bazy w Lab 08)
 
 ## Testy
 
-Vitest, 44 testy w `tests/`: oba kierunki sortowania i remisy, fixture nazw bez mutowania wejścia, filtry
+Vitest, 53 testy w 4 plikach `tests/`: oba kierunki sortowania i remisy, fixture nazw bez mutowania wejścia, filtry
 dostępności i kategorii, pusta lista, `null` dla nieznanego ID, odrzucenie Promise przy awarii źródła; walidator
 odrzuca duplikat `id` i `code`, ujemną cenę, 2147483648 w `id`/`price`/`amount`, niepoprawne daty (30 lutego,
 brak milisekund, strefa inna niż UTC, rok 0000, format akceptowany przez `Date.parse`), U+0000 i samotne surogaty;
-`data/products.json` przechodzi walidację i spełnia wymagania zbioru; pusty katalog renderuje komunikat.
+`data/products.json` przechodzi walidację i spełnia wymagania zbioru; pusty katalog renderuje komunikat;
+parametry API (poprawne wartości, nieznane i powtórzone parametry).
 
 ## Wynik sprawdzeń (2026-11-10, Windows 11, Node 24.1.0, npm 11.6.2)
 
@@ -129,9 +135,10 @@ brak milisekund, strefa inna niż UTC, rok 0000, format akceptowany przez `Date.
 | --- | --- |
 | `npm ci` | OK |
 | `npm run lint` | OK, bez błędów i ostrzeżeń |
-| `npm run test` | OK — 3 pliki, 44 testy |
-| `npm run build` | OK; `/product-list` dynamiczne (ƒ), pozostałe statyczne (○) |
+| `npm run test` | OK — 4 pliki, 53 testy |
+| `npm run build` | OK; `/product-list` i `/api/products` dynamiczne (ƒ), pozostałe statyczne (○) |
 | `npm run start` | `/`, `/product-list`, `/basket`, `/order-history`, `/about` → 200; `/nope` → 404 z własnym widokiem |
+| API | `?type=cpu&stock=unavailable&sort=newest` → 200; `?type=psu&x=1` → 400 z listą błędów; `?type=cpu&type=gpu` → 400 |
 
 Trasy sprawdzone także przez nawigację w nagłówku i bezpośrednie wejście w pasku adresu.
 
@@ -146,7 +153,10 @@ Trasy sprawdzone także przez nawigację w nagłówku i bezpośrednie wejście w
 2. Ten sam wyjątek bez `await connection()`: `next build` kończy się błędem „Error occurred prerendering page
    "/product-list"”. Strona bez dynamicznego API jest prerenderowana statycznie podczas budowania, więc wyjątek
    jest błędem budowania, a nie błędem obsługiwanym przy żądaniu — granica `error.tsx` nie ma tu czego obsłużyć.
-3. Wymuszenie usunięte przed commitem i ostatecznym `build`.
+3. Po dodaniu `loading.tsx` (rozszerzenie) powtórzyłem punkt 1: status zmienił się na **HTTP 200**. `loading.tsx`
+   tworzy granicę Suspense, więc szkielet strony („Ładowanie produktów…”) został wysłany strumieniowo, zanim wystąpił
+   błąd, i nagłówka statusu nie można już zmienić. Treść wyjątku nadal nie trafiła do HTML (digest `1909131463`).
+4. Wymuszenie usunięte przed commitem i ostatecznym `build`.
 
 ## Odpowiedzi na pytania
 
@@ -162,7 +172,8 @@ pozostaje zamontowany, zachowuje stan i nie renderuje się ponownie.
 stopka, layout katalogu) i ich stan po stronie klienta. Wymieniany jest tylko segment strony; `Link` prefetchuje
 trasę i nie przeładowuje dokumentu.
 
-**Gdzie wykonuje się funkcja repozytorium?** Tylko na serwerze — w Server Component `/product-list`.
+**Gdzie wykonuje się funkcja repozytorium?** Tylko na serwerze — w Server Component `/product-list` i w Route
+Handlerze `/api/products`.
 `repository.ts` importuje `server-only`, więc próba importu w komponencie klienta przerywa build.
 
 **Jakie dane trafiają do przeglądarki?** Wyrenderowany HTML i payload RSC z wynikiem renderowania. Propsy komponentów
@@ -191,6 +202,58 @@ wysyłane razem z pierwszym fragmentem odpowiedzi. Jeśli `notFound()` zostanie 
 szkielet z `loading.tsx`) już została wysłana, status 200 jest już ustalony — Next.js pokazuje widok 404 i dodaje
 `<meta name="robots" content="noindex">`. Nieznany URL bez dopasowanej trasy daje prawdziwe 404 (sprawdzone).
 
+## Rozszerzenia
+
+### Read-only API — `GET /api/products`
+
+| Parametr | Wartości | Domyślnie |
+| --- | --- | --- |
+| `type` | `cpu`, `gpu`, `ram`, `disk` | wszystkie kategorie |
+| `stock` | `all`, `available`, `unavailable` | `all` |
+| `sort` | `name`, `newest` | `name` |
+
+- Walidacja w `lib/products/criteria.ts`: nieznany parametr, parametr powtórzony lub niepoprawna wartość (także
+  pusta i inna wielkość liter, np. `CPU`) → **400** `{ "error": "Invalid query parameters", "details": [...] }`.
+- Poprawne zapytanie → **200** z tablicą produktów; poprawne zapytanie bez wyników → **200 `[]`** (repozytorium
+  zwraca `[]`, co sprawdzają testy).
+- Awaria repozytorium → **500** z ogólnym komunikatem; szczegóły tylko w logu serwera.
+- Strona `/product-list` i Route Handler korzystają z tego samego `productRepository`; strona nie wysyła żądania
+  HTTP do własnego API.
+
+### Ładowanie
+
+`app/product-list/loading.tsx` + kontrolowane opóźnienie asynchronicznego odczytu w repozytorium:
+
+```bash
+PRODUCT_REPOSITORY_DELAY_MS=2000 npm run start     # PowerShell: $env:PRODUCT_REPOSITORY_DELAY_MS=2000; npm run start
+```
+
+Pomiary `curl` dla `/product-list` przy opóźnieniu 2000 ms:
+
+| Tryb | Pierwszy bajt (TTFB) | Całość |
+| --- | --- | --- |
+| produkcja (`next start`) | 0,06–0,13 s | ~2,15 s |
+| development, pierwsze wejście | ~10,3 s | ~14,1 s |
+| development, kolejne wejścia | ~0,11–0,13 s | ~4,3 s |
+
+- W produkcji szkielet z `loading.tsx` przychodzi natychmiast, a katalog dociera strumieniowo po ~2 s. Przy
+  nawigacji przez `Link` szkielet dynamicznej trasy jest prefetchowany, więc stan ładowania pojawia się od razu.
+- W developmencie pierwsze wejście czeka na kompilację trasy (log: `next.js: 6.4s`), więc stan ładowania nie
+  pojawia się wcześniej niż po kompilacji. Kolejne żądania też są wolniejsze niż w produkcji (~4,3 s przy 2 s
+  opóźnienia). Sprawdziłem tymczasowym logiem, że repozytorium jest wywoływane raz na żądanie — nadmiar to narzut
+  niezoptymalizowanego renderowania w trybie dev. Prefetch w developmencie nie działa.
+
+### Eksperyment z layoutem
+
+W stopce (root layout) jest licznik `LayoutStateDemo` (`useState`, komponent klienta).
+
+- Nawigacja przez `Link` (np. Start → Katalog → Koszyk): wartość licznika zostaje. Root layout nie jest
+  odmontowywany; React podmienia tylko segment strony (`children`).
+- Pełne przeładowanie (F5 lub wpisanie adresu w pasku): licznik wraca do 0. Przeglądarka ładuje nowy dokument,
+  powstaje nowe drzewo React, a stan istniał tylko w pamięci poprzedniego.
+- Wniosek: stan w layoucie przetrwa nawigację po stronie klienta, ale nie jest trwały — do trwałego stanu (np.
+  koszyka) potrzebne jest przechowywanie po stronie serwera lub w przeglądarce.
+
 ## Dostępność i wygląd
 
 `lang="pl"`, metadane z szablonem tytułu, jeden `h1` na stronę, `nav` z `aria-label`, `aria-current="page"` w
@@ -205,7 +268,7 @@ Style: `app/globals.css` + CSS Module dla kart produktów, kontrast tekstu co na
   opisowym `alt`.
 - Dokumentacja Next.js 16 (lokalnie w `node_modules/next/dist/docs`): Project Structure, Layouts and Pages,
   Linking and Navigating, Server and Client Components, Fetching Data, Error Handling, `error.js` (`retry()`),
-  `not-found.js`, `connection`, Image, public folder; create-next-app; ESLint CLI.
+  `not-found.js`, `loading.js`, `connection`, Route Handlers, Image, public folder; create-next-app; ESLint CLI.
 - Node.js 24: `Buffer.compare`, `String.prototype.normalize`, `String.prototype.isWellFormed`.
 - Vitest (vitest.dev), pakiet `server-only` (npm), algorytm PRNG mulberry32.
 

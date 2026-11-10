@@ -9,6 +9,10 @@ import { validateProducts } from "./validation";
 // Data file lives outside public/, so it is never served as a static asset.
 const DATA_FILE = path.join(process.cwd(), "data", "products.json");
 
+// Loading experiment: optional artificial latency in ms, e.g. PRODUCT_REPOSITORY_DELAY_MS=1500.
+// Default 0 — no delay.
+const DELAY_MS = Math.max(0, Number(process.env.PRODUCT_REPOSITORY_DELAY_MS) || 0);
+
 let cached: Promise<readonly Product[]> | null = null;
 
 async function readAndValidate(): Promise<readonly Product[]> {
@@ -25,7 +29,9 @@ function loadProducts(): Promise<readonly Product[]> {
       if (cached === pending) cached = null;
     });
   }
-  return cached;
+  if (DELAY_MS === 0) return cached;
+  const data = cached;
+  return new Promise<void>((resolve) => setTimeout(resolve, DELAY_MS)).then(() => data);
 }
 
 /** Server-side product repository backed by data/products.json (read-only). */

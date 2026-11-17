@@ -458,3 +458,11 @@ main {
     align-items: flex-start;
   }
 }
+
+/* /catalog section (catch-all extension) */
+.category-list,
+.category-products {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+}

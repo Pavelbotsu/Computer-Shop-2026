@@ -326,6 +326,31 @@ a ścieżkę czyta z routera (`usePathname`). Dane produktów zostają na serwer
 - Prawdziwe zdjęcia i odznaki zapisałem ponownie w 800×800 px (z tych samych plików z Commons), aby powiększenie
   było ostre; grafiki zastępcze i logo Radeon zostały w 400 px.
 
+#### Segmenty wieloczęściowe — `/catalog/[[...slug]]`
+
+- Cel: osobna sekcja `/catalog` (link „Kategorie” w nawigacji) z adresami kategoria → produkt, bez zmiany
+  podstawowego `/product-list/[id]`. Plik: `app/catalog/[[...slug]]/page.tsx`, walidacja segmentów:
+  `parseCatalogPath()` w `lib/products/catalog-path.ts` (testy w `tests/catalog-path.test.ts`).
+
+| Adres | `params.slug` | Wynik |
+| --- | --- | --- |
+| `/catalog` | `undefined` | lista kategorii z liczbą produktów (200) |
+| `/catalog/gpu` | `["gpu"]` | produkty kategorii, po nazwie (200) |
+| `/catalog/cpu/5` | `["cpu","5"]` | produkt 5 (jest procesorem) + link do pełnych szczegółów (200) |
+| `/catalog/ram/5` | `["ram","5"]` | **404** — produkt istnieje, ale nie należy do kategorii `ram` |
+| `/catalog/psu`, `/catalog/GPU` | — | 404 — nieznana kategoria (wielkość liter ma znaczenie) |
+| `/catalog/cpu/abc`, `/catalog/cpu/5/x` | — | 404 — zły ID / za dużo segmentów (dozwolone 0–2) |
+
+- **`[...slug]` a `[[...slug]]`:** oba łapią dowolną liczbę segmentów jako tablicę. `[...slug]` wymaga co najmniej
+  jednego — sprawdzone tymczasową zmianą nazwy folderu: `/catalog` → **404**, `/catalog/gpu` → 200.
+  `[[...slug]]` (opcjonalny) obsługuje też samo `/catalog` z `slug === undefined`.
+- **Tablica segmentów a parametry zapytania:** segmenty to część ścieżki — hierarchia i tożsamość zasobu
+  (`/catalog/gpu/42` = produkt 42 w kategorii gpu), kolejność ma znaczenie, liczbę segmentów trzeba sprawdzić.
+  Parametry zapytania (`?type=gpu&sort=newest`) to opcjonalne, niezależne ustawienia widoku tego samego zasobu,
+  w dowolnej kolejności. `/catalog?type=gpu` nadal pokazuje listę kategorii — catch-all nie widzi zapytania.
+- Tutaj brak produktu daje prawdziwe **HTTP 404**: sekcja `/catalog` nie ma `loading.tsx`, więc odpowiedź nie jest
+  strumieniowana przed `notFound()` (inaczej niż `/product-list/[id]`).
+
 ### Ograniczenia (Lab 07)
 
 - Widok braku produktu dla trasy `/product-list/[id]` ma status 200 (streaming przez `loading.tsx`); kod 404

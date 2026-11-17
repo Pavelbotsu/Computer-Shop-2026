@@ -269,9 +269,16 @@ Style: `app/globals.css` + CSS Module dla kart produktów, kontrast tekstu co na
 - `public/images/products/intel-core-ultra-5.webp`, `intel-core-ultra-7.webp` — oficjalne odznaki procesorów
   Intel Core Ultra 5 i Core Ultra 7 (przeskalowane do 400×400 px, WebP). Generator przypisuje je produktom z
   modelem „Core Ultra 5 245K” (id 5, 29, 85) i „Core Ultra 7 265K” (id 17); test sprawdza, że każdy URL `image`
-  wskazuje istniejący plik. Prawo wykorzystania: „Intel”, „Intel Core” i odznaki są znakami towarowymi Intel
-  Corporation; użyte wyłącznie do identyfikacji sprzedawanych modeli w niekomercyjnym projekcie dydaktycznym, bez
-  sugerowania powiązania z Intel. Grafiki nie są objęte wolną licencją. Źródło: dostarczone przez autora projektu.
+  wskazuje istniejący plik.
+  - Źródło: Wikimedia Commons —
+    [File:Intel-Core-Ultra-5-Badge-2023.png](https://commons.wikimedia.org/wiki/File:Intel-Core-Ultra-5-Badge-2023.png)
+    i [File:Intel-Core-Ultra-7-Badge-2023.png](https://commons.wikimedia.org/wiki/File:Intel-Core-Ultra-7-Badge-2023.png)
+    (autor: Intel Corporation; oryginał na intel.com, wg opisu plików). Pobrane miniatury 960×960 px.
+  - Prawo wykorzystania: na Commons oznaczone jako **domena publiczna** (`PD-textlogo` — logo złożone tylko z tekstu
+    i prostych kształtów nie osiąga progu oryginalności), uznanie autorstwa nie jest wymagane.
+  - Znaki towarowe: „Intel”, „Intel Core” i odznaki pozostają znakami towarowymi Intel Corporation. Status domeny
+    publicznej dotyczy prawa autorskiego, nie prawa do znaku — używam ich wyłącznie do identyfikacji sprzedawanych
+    modeli w niekomercyjnym projekcie dydaktycznym, bez sugerowania powiązania z Intel.
 - `Image` ma `width`/`height` 96 i `alt`: dla odznak nazwa modelu (np. „Logo Intel Core Ultra 5”), dla grafik
   zastępczych kategoria (`lib/products/images.ts`).
 - Dokumentacja Next.js 16 (lokalnie w `node_modules/next/dist/docs`): Project Structure, Layouts and Pages,

@@ -1,16 +1,21 @@
 "use client";
 
-// Client component only because usePathname() reads router state in the browser.
-// It receives just two props; the rest of the header stays a Server Component.
+// Small client component: only usePathname() needs the browser router state.
+// It receives two props (href, label); the header, layout and catalog stay Server Components
+// and no product data is sent to the browser for this highlighting.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { linkState } from "@/lib/navigation";
 
 export default function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
-  const pathname = usePathname();
-  const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  const state = linkState(usePathname(), href);
 
   return (
-    <Link href={href} className={active ? "active" : undefined} aria-current={active ? "page" : undefined}>
+    <Link
+      href={href}
+      className={state === "page" ? "active" : state === "section" ? "active section" : undefined}
+      aria-current={state === "page" ? "page" : state === "section" ? "true" : undefined}
+    >
       {children}
     </Link>
   );

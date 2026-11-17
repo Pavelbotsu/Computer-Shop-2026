@@ -145,6 +145,18 @@ main {
   color: var(--accent-text);
 }
 
+/* Inside the section (e.g. a product page): still highlighted, plus an underline cue */
+.nav-list a.active.section {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.breadcrumbs a[aria-current="page"] {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
 /* Footer */
 .site-footer {
   padding: 1.25rem 0 2rem;

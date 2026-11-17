@@ -28,7 +28,8 @@ npx create-next-app@16.3.8 computer-shop-2026pb --ts --eslint --app --no-tailwin
 | Vitest | 5.1.0 |
 | server-only | 0.0.1 |
 
-Dokładne wersje zależności przypina `package-lock.json`. Bez Tailwind, bez React Compiler, bez Cache Components.
+Dokładne wersje zależności przypina `package-lock.json`. Bez React Compiler i bez Cache Components. Tailwind CSS
+4.3.5 (+ `@tailwindcss/postcss` 4.3.5, `postcss` 8.5.33) dodany w Lab 07 jako rozszerzenie.
 
 ## Uruchomienie
 
@@ -376,6 +377,26 @@ a ścieżkę czyta z routera (`usePathname`). Dane produktów zostają na serwer
   (`await connection()`), aby `/product-list/[id]` znów było `ƒ`.
 - Eksperymenty z wymuszoną awarią (sekcja wyżej) wykonałem przed tym rozszerzeniem, gdy strona renderowała się
   przy żądaniu — błąd w prerenderowanym ID przerwałby `build`, a nie trafił do `error.tsx`.
+
+#### Tailwind CSS 4
+
+- Cel: ostylowanie katalogu i szczegółów narzędziami Tailwind bez zmiany zachowania.
+- Instalacja dla istniejącego projektu: `npm install -D tailwindcss@4 @tailwindcss/postcss@4 postcss` →
+  **tailwindcss 4.3.5, @tailwindcss/postcss 4.3.5, postcss 8.5.33** (dokładne wersje w `package.json` i
+  `package-lock.json`). `postcss.config.mjs` z wtyczką `@tailwindcss/postcss`; w `app/globals.css`
+  `@import "tailwindcss";`. Bez `tailwind.config.js`, bez `init -p` i bez dyrektyw `@tailwind` z wersji 3.
+- `@theme inline` udostępnia kolory projektu jako klasy (`bg-surface`, `text-muted`, `border-border`,
+  `text-ok`, `text-danger`), więc wygląd pozostaje spójny.
+- Dotychczasowe style są w `@layer components`, aby klasy narzędziowe (warstwa `utilities`) mogły je nadpisać;
+  w `@layer base` przywróciłem odstępy akapitów i list oraz punktory, które zeruje preflight. Preflight zerował
+  też `margin` elementu `<dialog>`, przez co modal przestał być wyśrodkowany — przywrócone `margin: auto`
+  (wykryte na zrzucie ekranu).
+- Na klasy Tailwind przepisane: formularz filtrów (`CatalogFilters`), siatka i lista danych strony produktu,
+  przyciski w `[id]/error.tsx`, lista komunikatów w katalogu. Pozostałe style zostały w CSS / CSS Module
+  (pełna zamiana nie była wymagana).
+- Sprawdzone w produkcji (Edge, 1280 px i 375 px): etykiety `<label for>` przy każdym `<select>`, obramowanie
+  fokusu 3 px na kontrolkach, brak przewijania w poziomie, na 375 px pola filtrów i szczegóły produktu w jednej
+  kolumnie; lista na `/about` ma punktory, nawigacja nie; pusty wynik i „Wyczyść filtry” bez zmian.
 
 ### Ograniczenia (Lab 07)
 

@@ -24,7 +24,7 @@ export default function ProductError({
         Wystąpił nieoczekiwany problem po stronie serwera. Spróbuj ponownie za chwilę.
       </p>
       {error.digest && <p className="muted">Kod zgłoszenia: {error.digest}</p>}
-      <p className="filter-actions">
+      <p className="flex flex-wrap items-center gap-3">
         {/* retry() re-fetches the data and re-renders the segment (Next.js 16.3). */}
         <button type="button" onClick={() => retry()}>
           Spróbuj ponownie

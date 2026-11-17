@@ -25,7 +25,7 @@ export default async function ProductListPage({ searchParams }: PageProps<"/prod
 
       {issues.length > 0 && (
         <div className="notice" role="status">
-          <ul className="issue-list">
+          <ul className="my-0 pl-5">
             {issues.map((issue) => (
               <li key={issue.param}>{describeIssue(issue)}</li>
             ))}

@@ -34,6 +34,11 @@ export async function generateMetadata({ params }: PageProps<"/product-list/[id]
   };
 }
 
+// Tailwind CSS 4 utilities for the details list (Lab 07 extension).
+const row = "flex flex-wrap gap-2 border-b border-border py-1.5";
+const term = "min-w-36 text-muted";
+const value = "m-0 [overflow-wrap:anywhere]";
+
 export default async function ProductPage({ params }: PageProps<"/product-list/[id]">) {
   const { id } = await params;
   const product = await loadProduct(id);
@@ -47,7 +52,7 @@ export default async function ProductPage({ params }: PageProps<"/product-list/[
       <p>
         <Link href="/product-list">← Wróć do katalogu</Link>
       </p>
-      <div className="product-details-grid">
+      <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         {/* Soft navigation to /product-list/<id>/image is intercepted by @modal/(.)[id]/image (modal);
             direct entry or refresh of that URL renders the full page [id]/image/page.tsx. */}
         <Link
@@ -61,7 +66,7 @@ export default async function ProductPage({ params }: PageProps<"/product-list/[
             width={400}
             height={400}
             sizes="(max-width: 40rem) 100vw, 320px"
-            className="product-details-image"
+            className="h-auto w-full rounded-lg border border-border bg-surface"
             priority
           />
           <span className="image-link-hint" aria-hidden="true">
@@ -70,30 +75,30 @@ export default async function ProductPage({ params }: PageProps<"/product-list/[
         </Link>
         <div>
           <h1 id="product-title">{product.name}</h1>
-          <dl className="details-list">
-            <div>
-              <dt>Kod</dt>
-              <dd>
+          <dl className="mt-0 mb-4">
+            <div className={row}>
+              <dt className={term}>Kod</dt>
+              <dd className={value}>
                 <code>{product.code}</code>
               </dd>
             </div>
-            <div>
-              <dt>Kategoria</dt>
-              <dd>{category}</dd>
+            <div className={row}>
+              <dt className={term}>Kategoria</dt>
+              <dd className={value}>{category}</dd>
             </div>
-            <div>
-              <dt>Cena</dt>
-              <dd className="details-price">{formatPrice(product.price)}</dd>
+            <div className={row}>
+              <dt className={term}>Cena</dt>
+              <dd className={`${value} text-xl font-bold`}>{formatPrice(product.price)}</dd>
             </div>
-            <div>
-              <dt>Stan magazynowy</dt>
-              <dd className={inStock ? "in-stock" : "out-of-stock"}>
+            <div className={row}>
+              <dt className={term}>Stan magazynowy</dt>
+              <dd className={`${value} font-bold ${inStock ? "text-ok" : "text-danger"}`}>
                 {inStock ? `dostępny — ${product.amount} szt.` : "niedostępny — 0 szt."}
               </dd>
             </div>
-            <div>
-              <dt>Data dodania</dt>
-              <dd>
+            <div className={row}>
+              <dt className={term}>Data dodania</dt>
+              <dd className={value}>
                 <time dateTime={product.date}>{formatDate(product.date)}</time>
               </dd>
             </div>

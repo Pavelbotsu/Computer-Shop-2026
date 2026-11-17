@@ -269,6 +269,30 @@ poprawne `aria-current` w HTML.
 **Czy wyróżnienie sekcji wymaga pobrania katalogu do przeglądarki?** Nie. `NavLink` dostaje tylko `href` i etykietę,
 a ścieżkę czyta z routera (`usePathname`). Dane produktów zostają na serwerze.
 
+### Rozszerzenia (Lab 07)
+
+#### Trasy równoległe — panel „Polecane”
+
+- Cel: panel trzech polecanych produktów obok katalogu i szczegółów, renderowany niezależnie od strony.
+- `app/product-list/@featured/page.tsx` (dla `/product-list`) i `@featured/default.tsx` (dla
+  `/product-list/[id]` i podstron) renderują `FeaturedPanel` — komponent serwerowy czytający to samo repozytorium.
+  `app/product-list/layout.tsx` dostaje slot jako prop `featured` i układa go w kolumnie obok `children`
+  (na ekranie < 52rem pod treścią). `@featured/error.tsx` — awaria panelu nie zabiera katalogu.
+- Reguła wyboru (`lib/products/featured.ts`): `getProducts({ stock: "available", sort: "newest" })` i pierwsze 3 —
+  najnowsze dostępne, remisy `id` rosnąco. Dla danych z ziarnem 1401: id 5, 97, 30. Test sprawdza regułę,
+  remisy, brak mutacji i powtarzalność na danych projektu.
+- **Slot `@folder` a segment URL:** `@featured` nie jest częścią adresu — nie ma URL `/product-list/@featured`;
+  to nazwany „otwór” w layoucie, wypełniany równolegle z `children` dla tego samego URL. Folder bez `@`
+  (np. `[id]`) tworzy segment ścieżki.
+- **`default.tsx`:** przy nawigacji klientowej Next.js zachowuje poprzednią zawartość slotu, ale po wejściu
+  bezpośrednim lub odświeżeniu `/product-list/52` nie zna aktywnego stanu `@featured` i renderuje `default.tsx`.
+  Bez niego Next 16.3.8 nie buduje projektu: „Missing required default.js file for parallel route at
+  /product-list/@featured” (sprawdzone). `children` nie potrzebuje `default.tsx`, bo każdy URL tej sekcji
+  (`/product-list`, `/product-list/[id]`, `/product-list/[id]/image`) ma własną stronę w `children`.
+- Sprawdzone w produkcji (Edge): ten sam panel na liście, po przejściu `Link` do produktu, po odświeżeniu i przy
+  wejściu bezpośrednim (200); kliknięcie w panelu prowadzi do produktu; na 375 px panel jest pod katalogiem,
+  bez przewijania w poziomie.
+
 ### Ograniczenia (Lab 07)
 
 - Widok braku produktu dla trasy `/product-list/[id]` ma status 200 (streaming przez `loading.tsx`); kod 404

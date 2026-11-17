@@ -2,10 +2,11 @@ import Link from "next/link";
 import NavLink from "@/components/NavLink";
 
 // Catalog section layout, shared by the list and product details (/product-list/[id]):
-// the breadcrumb and the pricing note stay mounted while the user moves between them.
+// the breadcrumb, the pricing note and the side panel stay mounted while the user moves between them.
+// `featured` comes from the parallel route slot app/product-list/@featured.
 // The "Katalog" crumb is a plain link back to the catalog, so a product opened directly
 // (no browser history) can still return to the list.
-export default function CatalogLayout({ children }: LayoutProps<"/product-list">) {
+export default function CatalogLayout({ children, featured }: LayoutProps<"/product-list">) {
   return (
     <div className="catalog">
       <nav aria-label="Ścieżka nawigacji" className="breadcrumbs">
@@ -18,7 +19,12 @@ export default function CatalogLayout({ children }: LayoutProps<"/product-list">
           </li>
         </ol>
       </nav>
-      {children}
+      <div className="catalog-columns">
+        <div className="catalog-main">{children}</div>
+        <aside className="catalog-aside" aria-label="Polecane produkty">
+          {featured}
+        </aside>
+      </div>
       <aside className="catalog-note" aria-label="Informacja o cenach">
         Ceny w złotych (PLN), z VAT. Produkty z zerowym stanem są widoczne i oznaczone jako niedostępne.
       </aside>

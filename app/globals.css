@@ -231,6 +231,55 @@ main {
   color: var(--muted);
 }
 
+/* Catalog columns: main content + @featured panel */
+.catalog-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.featured {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.featured h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.featured-rule {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.featured-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.featured-list li span {
+  display: block;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 52rem) {
+  .catalog-columns {
+    grid-template-columns: 1fr;
+  }
+
+  /* On small screens the panel follows the main content */
+  .catalog-aside {
+    order: 1;
+  }
+}
+
 /* Catalog filters */
 .filters {
   display: flex;

@@ -93,7 +93,7 @@ tests/                                   testy Vitest
 ## Dane i kontrakt repozytorium
 
 - `data/products.json` tworzy `scripts/generate-products.mjs` (PRNG mulberry32, ziarno 1401). Dwa uruchomienia z
-  tym samym ziarnem dają identyczny plik (ten sam SHA-256 `5fc5cf79…e8db02e` przy zakończeniach linii LF).
+  tym samym ziarnem dają identyczny plik (ten sam SHA-256 `6536278e…44a865f` przy zakończeniach linii LF).
 - Zawartość: 4 kategorie po 25 produktów, 20 produktów z `amount = 0` (w każdej kategorii), nazwy z polskimi
   znakami, nazwy zapisane w całości wielkimi oraz małymi literami, kilka par identycznych nazw z różnymi `id`
   (np. 10 i 50), nazwa różniąca się tylko wielkością liter (3 i 23) oraz nazwa zapisana w Unicode NFD (`id` 15).
@@ -265,22 +265,37 @@ Style: `app/globals.css` + CSS Module dla kart produktów, kontrast tekstu co na
 
 - `public/images/products/{cpu,gpu,ram,disk}.webp` — własne grafiki zastępcze generowane skryptem
   `scripts/generate-images.mjs` (autor projektu); do dowolnego użytku w projekcie. Używane przez wszystkie
-  produkty, dla których nie ma prawdziwej grafiki.
-- `public/images/products/intel-core-ultra-5.webp`, `intel-core-ultra-7.webp` — oficjalne odznaki procesorów
-  Intel Core Ultra 5 i Core Ultra 7 (przeskalowane do 400×400 px, WebP). Generator przypisuje je produktom z
-  modelem „Core Ultra 5 245K” (id 5, 29, 85) i „Core Ultra 7 265K” (id 17); test sprawdza, że każdy URL `image`
-  wskazuje istniejący plik.
-  - Źródło: Wikimedia Commons —
-    [File:Intel-Core-Ultra-5-Badge-2023.png](https://commons.wikimedia.org/wiki/File:Intel-Core-Ultra-5-Badge-2023.png)
-    i [File:Intel-Core-Ultra-7-Badge-2023.png](https://commons.wikimedia.org/wiki/File:Intel-Core-Ultra-7-Badge-2023.png)
-    (autor: Intel Corporation; oryginał na intel.com, wg opisu plików). Pobrane miniatury 960×960 px.
-  - Prawo wykorzystania: na Commons oznaczone jako **domena publiczna** (`PD-textlogo` — logo złożone tylko z tekstu
-    i prostych kształtów nie osiąga progu oryginalności), uznanie autorstwa nie jest wymagane.
-  - Znaki towarowe: „Intel”, „Intel Core” i odznaki pozostają znakami towarowymi Intel Corporation. Status domeny
-    publicznej dotyczy prawa autorskiego, nie prawa do znaku — używam ich wyłącznie do identyfikacji sprzedawanych
-    modeli w niekomercyjnym projekcie dydaktycznym, bez sugerowania powiązania z Intel.
-- `Image` ma `width`/`height` 96 i `alt`: dla odznak nazwa modelu (np. „Logo Intel Core Ultra 5”), dla grafik
-  zastępczych kategoria (`lib/products/images.ts`).
+  produkty, dla których nie ma prawdziwej grafiki (RAM, dyski, karty GeForce i Arc).
+- Prawdziwe grafiki z Wikimedia Commons, przeskalowane do 400×400 px i zapisane jako WebP (zdjęcia przycięte lub
+  wpasowane w kwadrat na białym tle — to jedyne zmiany). Generator przypisuje grafikę według modelu
+  (`MODEL_IMAGES`) albo marki (`BRAND_IMAGES`); test sprawdza, że każdy URL `image` wskazuje istniejący plik.
+
+| Plik w `public/images/products/` | Produkty (`id`) | Źródło (Wikimedia Commons) | Autor | Licencja |
+| --- | --- | --- | --- | --- |
+| `amd-ryzen-5-7600.webp` | 1, 25, 49, 61, 89 | [AMD Ryzen 5 7600 top IMGP6773 smial wp.jpg](https://commons.wikimedia.org/wiki/File:AMD_Ryzen_5_7600_top_IMGP6773_smial_wp.jpg) | Smial | [Free Art License 1.3](https://artlibre.org/licence/lal/en/) |
+| `amd-ryzen-9-7900x.webp` | 21, 37, 45, 53, 57, 65, 77, 81 | [AMD Ryzen 9 7900X.jpg](https://commons.wikimedia.org/wiki/File:AMD_Ryzen_9_7900X.jpg) | CristoCalis | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `amd-ryzen-9-5900x.webp` | 13, 41, 73 | [AMD Ryzen 9 5900X by BugWarp 02.jpg](https://commons.wikimedia.org/wiki/File:AMD_Ryzen_9_5900X_by_BugWarp_02.jpg) | BugWarp | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `amd-ryzen-9-9950x.webp` | 9, 33, 69, 93, 97 | [AMD Ryzen 9 9950X 2.jpg](https://commons.wikimedia.org/wiki/File:AMD_Ryzen_9_9950X_2.jpg) | 4300streetcar | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `amd-radeon-graphics.webp` | 9 kart Radeon RX (22, 26, 30, …) | [AMD Graphics Radeon Graphics Logo 2011.png](https://commons.wikimedia.org/wiki/File:AMD_Graphics_Radeon_Graphics_Logo_2011.png) | AMD (przesłał Sygle) | domena publiczna |
+| `intel-core-ultra-5.webp` | 5, 29, 85 | [Intel-Core-Ultra-5-Badge-2023.png](https://commons.wikimedia.org/wiki/File:Intel-Core-Ultra-5-Badge-2023.png) | Intel Corporation | domena publiczna (`PD-textlogo`) |
+| `intel-core-ultra-7.webp` | 17 | [Intel-Core-Ultra-7-Badge-2023.png](https://commons.wikimedia.org/wiki/File:Intel-Core-Ultra-7-Badge-2023.png) | Intel Corporation | domena publiczna (`PD-textlogo`) |
+
+- Zgodność pobranych plików z plikami Commons sprawdziłem, porównując miniatury (skala szarości 32×32) przez API
+  Commons; licencje odczytane z metadanych plików (`extmetadata`).
+- Warunki licencji: CC BY 4.0, CC BY-SA 4.0 i Free Art License wymagają podania autora, licencji i źródła (tabela
+  wyżej) oraz zaznaczenia zmian (skalowanie, kadrowanie, WebP). CC BY-SA i Free Art License są „copyleft”:
+  przeskalowane wersje tych dwóch zdjęć udostępniam na tej samej licencji. CC0 i domena publiczna nie wymagają
+  uznania autorstwa — podaję je dla porządku.
+- Znaki towarowe: „AMD”, „Ryzen”, „Radeon”, „Intel”, „Intel Core” i odznaki pozostają znakami towarowymi AMD i Intel
+  Corporation. Status domeny publicznej dotyczy prawa autorskiego, nie prawa do znaku — używam ich wyłącznie do
+  identyfikacji sprzedawanych modeli w niekomercyjnym projekcie dydaktycznym, bez sugerowania powiązania z firmami.
+- Nie dodałem logo NVIDIA GeForce RTX i zdjęcia modułu ADATA DDR5 — nie znalazłem ich na Wikimedia Commons, więc nie
+  mogę podać źródła ani licencji. Logo AMD Ryzen (domena publiczna) okazało się zbędne, bo każdy model Ryzen ma
+  własne zdjęcie.
+- Odznaki Intel: `PD-textlogo` oznacza, że logo złożone tylko z tekstu i prostych kształtów nie osiąga progu
+  oryginalności; oryginały pochodzą z intel.com (wg opisu plików), pobrano miniatury 960×960 px.
+- `Image` ma `width`/`height` 96 i `alt` z `lib/products/images.ts`: dla zdjęć i logo opis z nazwą modelu lub marki
+  (np. „Zdjęcie procesora AMD Ryzen 9 7900X”, „Logo AMD Radeon Graphics”), dla grafik zastępczych kategoria.
 - Dokumentacja Next.js 16 (lokalnie w `node_modules/next/dist/docs`): Project Structure, Layouts and Pages,
   Linking and Navigating, Server and Client Components, Fetching Data, Error Handling, `error.js` (`retry()`),
   `not-found.js`, `loading.js`, `connection`, Route Handlers, Image, public folder; create-next-app; ESLint CLI.
@@ -293,8 +308,13 @@ Style: `app/globals.css` + CSS Module dla kart produktów, kontrast tekstu co na
   i spójności między procesami — to zadanie bazy w Lab 08.
 - Katalog renderuje wszystkie 100 produktów bez paginacji; filtry w interfejsie i szczegóły produktu w Lab 07.
 - `error.tsx` istnieje tylko w sekcji katalogu; błąd w layoucie katalogu lub root layoucie nie ma własnej granicy.
-- Prawdziwe grafiki (odznaki Intel) mają tylko 4 procesory; pozostałe produkty używają wspólnej grafiki
-  zastępczej kategorii. Odznaka Intel Core 7 nie została dodana, bo w danych nie ma modelu z tej serii.
+- Prawdziwe grafiki mają wszystkie procesory i karty Radeon; RAM, dyski oraz karty GeForce i Arc używają wspólnej
+  grafiki zastępczej kategorii. Karty Radeon pokazują logo marki (z 2011 r.), nie zdjęcie konkretnego modelu.
+  Odznaka Intel Core 7 nie została dodana, bo w danych nie ma modelu z tej serii.
+- Na Windows uruchamiaj polecenia ze ścieżki z wielką literą dysku (`D:\...`). Gdy terminal startuje w `d:\...`,
+  Vitest 5 ładuje dwie kopie modułu i każdy plik testów kończy się błędem
+  `Cannot read properties of undefined (reading 'config')` — to problem środowiska, nie kodu (po `cd D:\...` testy
+  przechodzą).
 - `npm audit` zgłasza 8 problemów, w tym krytyczne dla `next` 16.0.0–16.4.0 (RCE w optymalizacji obrazów SVG,
   RCE w `use cache`, DoS w Server Actions; poprawka w 16.4.6). Wersję 16.3.8 pozostawiłem, bo przypina ją
   prowadzący dla grupy. Aplikacja nie używa obrazów SVG w `Image`, `use cache` ani Server Actions; przed

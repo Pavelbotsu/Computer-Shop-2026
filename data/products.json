@@ -2,13 +2,13 @@
   {
     "id": 1,
     "code": "9MB74V001M",
-    "name": "Procesor desktopowy Ryzen 5 9600X wersja specjalna",
+    "name": "Procesor desktopowy Ryzen 5 7600 wersja specjalna",
     "type": "cpu",
     "price": 92700,
     "amount": 0,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-01-27T00:35:07.176Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-5-7600.webp"
   },
   {
     "id": 2,
@@ -96,7 +96,7 @@
     "amount": 71,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-07-12T16:10:30.445Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-9950x.webp"
   },
   {
     "id": 10,
@@ -134,13 +134,13 @@
   {
     "id": 13,
     "code": "2PDWTEYZ70",
-    "name": "Procesor desktopowy Core i5-14400F wersja specjalna",
+    "name": "Procesor desktopowy Ryzen 9 5900X wersja specjalna",
     "type": "cpu",
     "price": 48900,
     "amount": 73,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-12-24T06:08:31.271Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-5900x.webp"
   },
   {
     "id": 14,
@@ -222,13 +222,13 @@
   {
     "id": 21,
     "code": "IAZ2U83IHR",
-    "name": "procesor ryzen 7 9800x3d oem",
+    "name": "procesor ryzen 9 7900x oem",
     "type": "cpu",
     "price": 99501,
     "amount": 0,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-03-10T12:51:37.597Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-7900x.webp"
   },
   {
     "id": 22,
@@ -239,7 +239,7 @@
     "amount": 23,
     "description": "Karta graficzna do gier i pracy twórczej. Obsługa śledzenia promieni.",
     "date": "2025-09-14T14:52:52.658Z",
-    "image": "/images/products/gpu.webp"
+    "image": "/images/products/amd-radeon-graphics.webp"
   },
   {
     "id": 23,
@@ -266,13 +266,13 @@
   {
     "id": 25,
     "code": "RXAI4ERCPQ",
-    "name": "CPU RYZEN 5 9600X OEM",
+    "name": "CPU RYZEN 5 7600 OEM",
     "type": "cpu",
     "price": 260849,
     "amount": 62,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-06-28T10:45:21.347Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-5-7600.webp"
   },
   {
     "id": 26,
@@ -283,7 +283,7 @@
     "amount": 60,
     "description": "Karta graficzna do gier i pracy twórczej. Obsługa śledzenia promieni.",
     "date": "2024-03-06T08:34:39.735Z",
-    "image": "/images/products/gpu.webp"
+    "image": "/images/products/amd-radeon-graphics.webp"
   },
   {
     "id": 27,
@@ -327,7 +327,7 @@
     "amount": 60,
     "description": "Karta graficzna do gier i pracy twórczej. Obsługa śledzenia promieni.",
     "date": "2026-08-01T20:11:55.264Z",
-    "image": "/images/products/gpu.webp"
+    "image": "/images/products/amd-radeon-graphics.webp"
   },
   {
     "id": 31,
@@ -360,7 +360,7 @@
     "amount": 1,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-02-15T10:13:30.042Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-9950x.webp"
   },
   {
     "id": 34,
@@ -371,7 +371,7 @@
     "amount": 19,
     "description": "Karta graficzna do gier i pracy twórczej. Obsługa śledzenia promieni.",
     "date": "2024-08-27T02:07:12.428Z",
-    "image": "/images/products/gpu.webp"
+    "image": "/images/products/amd-radeon-graphics.webp"
   },
   {
     "id": 35,
@@ -398,13 +398,13 @@
   {
     "id": 37,
     "code": "MO2DI951M2",
-    "name": "PROCESOR DESKTOPOWY RYZEN 7 9800X3D OEM",
+    "name": "PROCESOR DESKTOPOWY RYZEN 9 7900X OEM",
     "type": "cpu",
     "price": 328600,
     "amount": 19,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2024-02-29T02:37:34.464Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-7900x.webp"
   },
   {
     "id": 38,
@@ -415,7 +415,7 @@
     "amount": 51,
     "description": "Karta graficzna do gier i pracy twórczej. Obsługa śledzenia promieni.",
     "date": "2024-08-23T22:26:11.552Z",
-    "image": "/images/products/gpu.webp"
+    "image": "/images/products/amd-radeon-graphics.webp"
   },
   {
     "id": 39,
@@ -442,13 +442,13 @@
   {
     "id": 41,
     "code": "NP3ZJMWA4E",
-    "name": "Procesor desktopowy Core i5-14400F z chłodzeniem",
+    "name": "Procesor desktopowy Ryzen 9 5900X z chłodzeniem",
     "type": "cpu",
     "price": 79799,
     "amount": 1,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2024-11-26T02:11:54.431Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-5900x.webp"
   },
   {
     "id": 42,
@@ -486,13 +486,13 @@
   {
     "id": 45,
     "code": "ZG21QSAVBC",
-    "name": "procesor desktopowy ryzen 7 9800x3d box",
+    "name": "procesor desktopowy ryzen 9 7900x box",
     "type": "cpu",
     "price": 195049,
     "amount": 10,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-02-06T17:11:07.256Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-7900x.webp"
   },
   {
     "id": 46,
@@ -530,13 +530,13 @@
   {
     "id": 49,
     "code": "O63ZI0V3NL",
-    "name": "Procesor desktopowy Ryzen 5 9600X OEM",
+    "name": "Procesor desktopowy Ryzen 5 7600 OEM",
     "type": "cpu",
     "price": 163500,
     "amount": 63,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-12-28T02:56:35.297Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-5-7600.webp"
   },
   {
     "id": 50,
@@ -547,7 +547,7 @@
     "amount": 58,
     "description": "Karta graficzna do gier i pracy twórczej. Obsługa śledzenia promieni.",
     "date": "2025-09-28T23:43:39.054Z",
-    "image": "/images/products/gpu.webp"
+    "image": "/images/products/amd-radeon-graphics.webp"
   },
   {
     "id": 51,
@@ -574,13 +574,13 @@
   {
     "id": 53,
     "code": "CZGNFL2Y0F",
-    "name": "CPU RYZEN 7 9800X3D BOX",
+    "name": "CPU RYZEN 9 7900X BOX",
     "type": "cpu",
     "price": 242700,
     "amount": 0,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-07-28T15:33:25.096Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-7900x.webp"
   },
   {
     "id": 54,
@@ -618,13 +618,13 @@
   {
     "id": 57,
     "code": "SVXSUVBSRJ",
-    "name": "Procesor desktopowy Ryzen 7 9800X3D OEM",
+    "name": "Procesor desktopowy Ryzen 9 7900X OEM",
     "type": "cpu",
     "price": 316700,
     "amount": 52,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2024-07-02T00:01:51.554Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-7900x.webp"
   },
   {
     "id": 58,
@@ -662,13 +662,13 @@
   {
     "id": 61,
     "code": "GKDPEPJNRY",
-    "name": "PROCESOR RYZEN 5 9600X OEM",
+    "name": "PROCESOR RYZEN 5 7600 OEM",
     "type": "cpu",
     "price": 198401,
     "amount": 49,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-07-23T23:30:01.629Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-5-7600.webp"
   },
   {
     "id": 62,
@@ -706,13 +706,13 @@
   {
     "id": 65,
     "code": "COF6S01TR9",
-    "name": "procesor desktopowy ryzen 7 9800x3d wersja specjalna",
+    "name": "procesor desktopowy ryzen 9 7900x wersja specjalna",
     "type": "cpu",
     "price": 156101,
     "amount": 6,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2024-02-23T10:53:49.623Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-7900x.webp"
   },
   {
     "id": 66,
@@ -756,7 +756,7 @@
     "amount": 44,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-06-27T11:19:55.620Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-9950x.webp"
   },
   {
     "id": 70,
@@ -767,7 +767,7 @@
     "amount": 32,
     "description": "Karta graficzna do gier i pracy twórczej. Obsługa śledzenia promieni.",
     "date": "2026-02-10T12:12:52.402Z",
-    "image": "/images/products/gpu.webp"
+    "image": "/images/products/amd-radeon-graphics.webp"
   },
   {
     "id": 71,
@@ -794,13 +794,13 @@
   {
     "id": 73,
     "code": "KSXK3CH8MR",
-    "name": "CPU CORE I5-14400F OEM",
+    "name": "CPU RYZEN 9 5900X OEM",
     "type": "cpu",
     "price": 133501,
     "amount": 70,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-08-16T04:07:39.959Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-5900x.webp"
   },
   {
     "id": 74,
@@ -811,7 +811,7 @@
     "amount": 41,
     "description": "Karta graficzna do gier i pracy twórczej. Obsługa śledzenia promieni.",
     "date": "2025-08-14T23:41:25.476Z",
-    "image": "/images/products/gpu.webp"
+    "image": "/images/products/amd-radeon-graphics.webp"
   },
   {
     "id": 75,
@@ -838,13 +838,13 @@
   {
     "id": 77,
     "code": "4R6SUX7LOW",
-    "name": "PROCESOR DESKTOPOWY RYZEN 7 9800X3D WERSJA SPECJALNA",
+    "name": "PROCESOR DESKTOPOWY RYZEN 9 7900X WERSJA SPECJALNA",
     "type": "cpu",
     "price": 257999,
     "amount": 30,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-05-28T05:47:53.319Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-7900x.webp"
   },
   {
     "id": 78,
@@ -882,13 +882,13 @@
   {
     "id": 81,
     "code": "GY309FKFUR",
-    "name": "procesor desktopowy ryzen 7 9800x3d z chłodzeniem",
+    "name": "procesor desktopowy ryzen 9 7900x z chłodzeniem",
     "type": "cpu",
     "price": 272701,
     "amount": 68,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-01-16T19:20:35.567Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-7900x.webp"
   },
   {
     "id": 82,
@@ -899,7 +899,7 @@
     "amount": 31,
     "description": "Karta graficzna do gier i pracy twórczej. Obsługa śledzenia promieni.",
     "date": "2025-01-31T16:13:59.400Z",
-    "image": "/images/products/gpu.webp"
+    "image": "/images/products/amd-radeon-graphics.webp"
   },
   {
     "id": 83,
@@ -970,13 +970,13 @@
   {
     "id": 89,
     "code": "ILQLBEW2JH",
-    "name": "Procesor desktopowy Ryzen 5 9600X z chłodzeniem",
+    "name": "Procesor desktopowy Ryzen 5 7600 z chłodzeniem",
     "type": "cpu",
     "price": 308500,
     "amount": 25,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-06-09T04:52:32.937Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-5-7600.webp"
   },
   {
     "id": 90,
@@ -1020,7 +1020,7 @@
     "amount": 37,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-12-22T10:56:52.914Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-9950x.webp"
   },
   {
     "id": 94,
@@ -1064,7 +1064,7 @@
     "amount": 17,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-08-11T06:53:54.141Z",
-    "image": "/images/products/cpu.webp"
+    "image": "/images/products/amd-ryzen-9-9950x.webp"
   },
   {
     "id": 98,

@@ -28,7 +28,7 @@ const choose = (list) => list[between(0, list.length - 1)];
 const SPEC = {
   cpu: {
     brands: ["Procesor", "CPU", "Procesor desktopowy"],
-    models: ["Ryzen 5 9600X", "Ryzen 7 9800X3D", "Ryzen 9 9950X", "Core Ultra 5 245K", "Core Ultra 7 265K", "Core i5-14400F"],
+    models: ["Ryzen 5 7600", "Ryzen 9 7900X", "Ryzen 9 9950X", "Core Ultra 5 245K", "Core Ultra 7 265K", "Ryzen 9 5900X"],
     extras: ["BOX", "OEM", "z chłodzeniem", "wersja specjalna"],
     zloty: [399, 3499],
     description: "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
@@ -57,11 +57,24 @@ const SPEC = {
 };
 const TYPES = Object.keys(SPEC);
 
-// Real badge images for models that have one; every other product uses its category placeholder.
+// Real images (Wikimedia Commons, see README): an exact photo or badge for a model,
+// otherwise a brand logo, otherwise the category placeholder.
 const MODEL_IMAGES = {
   "Core Ultra 5 245K": "/images/products/intel-core-ultra-5.webp",
   "Core Ultra 7 265K": "/images/products/intel-core-ultra-7.webp",
+  "Ryzen 5 7600": "/images/products/amd-ryzen-5-7600.webp",
+  "Ryzen 9 7900X": "/images/products/amd-ryzen-9-7900x.webp",
+  "Ryzen 9 5900X": "/images/products/amd-ryzen-9-5900x.webp",
+  "Ryzen 9 9950X": "/images/products/amd-ryzen-9-9950x.webp",
 };
+const BRAND_IMAGES = [["Radeon", "/images/products/amd-radeon-graphics.webp"]];
+
+function imageFor(type, model) {
+  if (MODEL_IMAGES[model]) return MODEL_IMAGES[model];
+  const brand = BRAND_IMAGES.find(([prefix]) => model.startsWith(prefix));
+  return brand ? brand[1] : `/images/products/${type}.webp`;
+}
+
 const CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const FROM = Date.UTC(2024, 0, 1);
 const TO = Date.UTC(2026, 9, 1);
@@ -105,7 +118,7 @@ for (let id = 1; id <= COUNT; id++) {
     amount: rnd() < 0.2 ? 0 : between(1, 80),
     description: spec.description,
     date: new Date(FROM + Math.floor(rnd() * (TO - FROM))).toISOString(),
-    image: MODEL_IMAGES[model] ?? `/images/products/${type}.webp`,
+    image: imageFor(type, model),
   });
 }
 

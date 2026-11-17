@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { formatPrice } from "@/lib/format";
 import { productImageAlt } from "@/lib/products/images";
 import { PRODUCT_TYPE_LABELS, type Product } from "@/lib/products/types";
@@ -22,7 +23,7 @@ export default function ProductCard({ product }: { product: Product }) {
       />
       <div className={styles.body}>
         <h2 id={headingId} className={styles.name}>
-          {product.name}
+          <Link href={`/product-list/${product.id}`}>{product.name}</Link>
         </h2>
         <dl className={styles.meta}>
           <div>

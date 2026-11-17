@@ -351,6 +351,32 @@ a ścieżkę czyta z routera (`usePathname`). Dane produktów zostają na serwer
 - Tutaj brak produktu daje prawdziwe **HTTP 404**: sekcja `/catalog` nie ma `loading.tsx`, więc odpowiedź nie jest
   strumieniowana przed `notFound()` (inaczej niż `/product-list/[id]`).
 
+#### Prerenderowanie szczegółów — `generateStaticParams`
+
+- Cel: zbudować wybrany zbiór stron produktów już w `next build` i porównać z resztą ID.
+- `app/product-list/[id]/page.tsx`: `generateStaticParams()` czyta to samo repozytorium i zwraca ID 1–10;
+  `export const dynamicParams = true`.
+- Wynik `build`: zamiast `ƒ /product-list/[id]` jest `● /product-list/[id]` z 10 ścieżkami
+  (`.next/server/app/product-list/1.html` … `10.html`).
+
+| Żądanie (produkcja) | Status | `x-nextjs-cache` | Czas |
+| --- | --- | --- | --- |
+| `/product-list/5` (z listy) | 200 | `HIT` od pierwszego żądania | 0,12 s, potem 0,007 s |
+| `/product-list/50` (spoza listy), 1. raz | 200 | `MISS` — renderowane przy żądaniu | 0,35 s |
+| `/product-list/50`, 2. raz | 200 | `HIT` — zapamiętane jak strona statyczna | 0,006 s |
+| `/product-list/abc`, `/101`, `/2147483648` | 200 | `MISS` | widok „Nie znaleziono produktu” |
+
+- `dynamicParams = false` (sprawdzone tymczasowo): `/product-list/5` działa, ale `/product-list/50` i każdy inny ID
+  spoza listy daje główny widok „Nie znaleziono strony” — 90 istniejących produktów byłoby niedostępnych.
+- **Uzasadnienie `dynamicParams = true` dla Next 16.3.8:** prerenderujemy tylko część produktów, a reszta musi
+  działać; w tej wersji bez Cache Components `dynamicParams` jest dostępne (z Cache Components — nie). Dane są
+  tylko do odczytu, więc zapamiętanie wyrenderowanej strony nie pokazuje nieaktualnych danych.
+- **Przed Lab 08:** po przejściu na bazę dane będą się zmieniać, a strony z cache (`s-maxage=31536000`) by ich
+  nie pokazały. Wtedy usuwam `generateStaticParams`/`dynamicParams` albo wymuszam odczyt przy żądaniu
+  (`await connection()`), aby `/product-list/[id]` znów było `ƒ`.
+- Eksperymenty z wymuszoną awarią (sekcja wyżej) wykonałem przed tym rozszerzeniem, gdy strona renderowała się
+  przy żądaniu — błąd w prerenderowanym ID przerwałby `build`, a nie trafił do `error.tsx`.
+
 ### Ograniczenia (Lab 07)
 
 - Widok braku produktu dla trasy `/product-list/[id]` ma status 200 (streaming przez `loading.tsx`); kod 404

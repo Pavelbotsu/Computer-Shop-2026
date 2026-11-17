@@ -5,7 +5,20 @@ import { notFound } from "next/navigation";
 import { formatDate, formatPrice } from "@/lib/format";
 import { productImageAlt } from "@/lib/products/images";
 import { loadProduct } from "@/lib/products/load-product";
+import { productRepository } from "@/lib/products/repository";
 import { PRODUCT_TYPE_LABELS } from "@/lib/products/types";
+
+// Extension "prerendering details": ids 1–10 are rendered to HTML during `next build`.
+// dynamicParams = true (default, written explicitly): any other id is rendered on its first request
+// and then served from the cache like the prerendered ones; invalid ids still go to notFound().
+// With dynamicParams = false every id outside the list would be a 404 — wrong for 100 products.
+// Lab 08 (database, data changes): remove generateStaticParams or render per request (e.g. connection()).
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  const products = await productRepository.getProducts({});
+  return products.filter((product) => product.id <= 10).map((product) => ({ id: String(product.id) }));
+}
 
 // loadProduct: one read per request, shared by generateMetadata and the page (React cache()).
 // null  → invalid id format/range or unknown id (→ notFound()).

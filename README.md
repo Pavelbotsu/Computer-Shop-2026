@@ -190,6 +190,18 @@ Implementacja:
 - Zapytania repozytorium bez mutowania wejścia — testy z Lab 06 (`tests/query.test.ts`), `null` dla nieznanego ID.
 - Dane: wszystkie procesory dostępne (kombinacja bez wyników).
 
+### Wynik sprawdzeń (Lab 07, 2026-11-17, Windows 11, Node 24.1.0, npm 11.6.2)
+
+| Krok | Wynik |
+| --- | --- |
+| `npm ci` | OK (po zatrzymaniu pozostawionego procesu `next start`, który blokował plik `next-swc…node`) |
+| `npm run lint` | OK, bez błędów i ostrzeżeń |
+| `npm run test` | OK — 9 plików, 110 testów |
+| `npm run build` | OK; `/product-list`, `/catalog/[[...slug]]`, `/product-list/[id]/image` dynamiczne (ƒ), `/product-list/[id]` SSG (●, 10 ścieżek) |
+| `npm run start` | `/`, `/product-list`, `/basket`, `/order-history`, `/about`, `/catalog` → 200; `/nope` → 404; API: `?type=cpu&stock=unavailable` → 200 `[]`, `?type=psu` → 400 |
+
+Na Windows polecenia uruchamiam ze ścieżki `D:\…` (patrz ograniczenia Lab 06 — Vitest i mała litera dysku).
+
 ### Scenariusze odbioru (wersja produkcyjna, `npm run start`)
 
 Sprawdzone `curl` i przeglądarką Microsoft Edge sterowaną skryptem (`playwright-core`, poza repozytorium).
@@ -405,6 +417,13 @@ a ścieżkę czyta z routera (`usePathname`). Dane produktów zostają na serwer
 - Kontrolki nie stosują się automatycznie po zmianie — wymagają „Zastosuj” (przewidywalne, jeden wpis historii).
 - Adres po „Zastosuj” zawiera wszystkie trzy parametry, także domyślne (`?type=all&stock=all&sort=name`).
 - Okruszki nie pokazują nazwy produktu (layout katalogu nie zna `id`).
+- Strony produktów są cache'owane po pierwszym renderze (`generateStaticParams` + `dynamicParams`) — poprawne dla
+  danych tylko do odczytu, do zmiany przed Lab 08.
+- Modal obrazu otwiera się tylko z strony produktu (nie z kart katalogu).
+- Dane zmienione względem Lab 06 tylko w jednym miejscu: procesory 1, 21, 53 mają teraz stan > 0 (kombinacja
+  bez wyników). Reszta danych (nazwy, ceny, daty, kody) jest identyczna.
+- `npm audit`: 8 zgłoszeń (7 moderate, 1 critical w `next` 16.3.8) — bez zmian względem Lab 06; nie aktualizuję
+  zależności, bo wersję przypina prowadzący.
 
 ## Dane i kontrakt repozytorium
 
@@ -616,6 +635,12 @@ Style: `app/globals.css` + CSS Module dla kart produktów, kontrast tekstu co na
 - Dokumentacja Next.js 16 (lokalnie w `node_modules/next/dist/docs`): Project Structure, Layouts and Pages,
   Linking and Navigating, Server and Client Components, Fetching Data, Error Handling, `error.js` (`retry()`),
   `not-found.js`, `loading.js`, `connection`, Route Handlers, Image, public folder; create-next-app; ESLint CLI.
+- Lab 07 (ta sama lokalna dokumentacja 16.3.8): Dynamic Segments (`dynamic-routes.md`), `page.js` (`params`,
+  `searchParams`), `notFound`, `generateMetadata`, `<Form>` (`next/form`), `useSearchParams`, `useRouter`,
+  `usePathname`, Parallel Routes, `default.js`, Intercepting Routes, `generateStaticParams`, `dynamicParams`;
+  Tailwind CSS: „Install Tailwind CSS with Next.js” (tailwindcss.com/docs); MDN: `<dialog>`, `aria-current`.
+- Weryfikacja w przeglądarce: `playwright-core` 1.56.1 + zainstalowany Microsoft Edge (skrypty poza repozytorium,
+  w katalogu tymczasowym — nie są częścią projektu).
 - Node.js 24: `Buffer.compare`, `String.prototype.normalize`, `String.prototype.isWellFormed`.
 - Vitest (vitest.dev), pakiet `server-only` (npm), algorytm PRNG mulberry32.
 

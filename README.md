@@ -1,10 +1,12 @@
-# Computer Shop 2026 — Lab 06
+# Computer Shop 2026 — Lab 06–07
 
 Autor: **Pavlo Botsula**, grupa **14K1 K01**
 Programowanie BackEnd, Katedra Informatyki Stosowanej M-7, Politechnika Krakowska
 
-Podstawa aplikacji sklepu komputerowego: routing App Router, wspólny layout, repozytorium produktów po stronie
-serwera z walidacją danych oraz rozróżnienie pustego wyniku, nieznanego adresu i awarii.
+Lab 06: routing App Router, wspólny layout, repozytorium produktów po stronie serwera z walidacją danych oraz
+rozróżnienie pustego wyniku, nieznanego adresu i awarii.
+Lab 07 (gałąź `lab07`): strona szczegółów produktu z walidacją ID, katalog z filtrami i sortowaniem w adresie,
+wyróżnienie aktywnej sekcji — opis w sekcji [Lab 07](#lab-07--trasy-dynamiczne-i-filtry).
 
 Projekt `computer-shop-2026pb` utworzony poleceniem:
 
@@ -51,7 +53,8 @@ npm run generate:images   # odtwarza public/images/products/*.webp
 | URL | Zawartość | Renderowanie |
 | --- | --- | --- |
 | `/` | krótka informacja o projekcie i autorze | statyczne |
-| `/product-list` | katalog: nazwa, kategoria, cena, dostępność; sortowanie po nazwie | dynamiczne (`connection()`) |
+| `/product-list` | katalog z filtrami `type`, `stock`, `sort` w adresie (Lab 07) | dynamiczne (`searchParams`) |
+| `/product-list/[id]` | szczegóły produktu; zły/nieznany ID → widok braku produktu (Lab 07) | dynamiczne |
 | `/basket` | „Koszyk nie został jeszcze zaimplementowany.” | statyczne |
 | `/order-history` | „Historia nie została jeszcze zaimplementowana.” | statyczne |
 | `/about` | informacja o sklepie i projekcie | statyczne |
@@ -66,19 +69,28 @@ app/
   page.tsx, about/, basket/, order-history/
   not-found.tsx              główny widok „nie znaleziono”
   product-list/
-    layout.tsx               layout sekcji katalogu (okruszki + nota o cenach) — przyda się dla /product-list/[id]
-    page.tsx                 Server Component, czyta repozytorium
-    loading.tsx              stan ładowania (rozszerzenie)
-    error.tsx                granica błędu (Client Component, retry())
+    layout.tsx               layout sekcji katalogu (okruszki + nota o cenach), wspólny dla listy i szczegółów
+    page.tsx                 Server Component: searchParams → kryteria → repozytorium
+    loading.tsx              stan ładowania katalogu
+    error.tsx                granica błędu katalogu (Client Component, retry())
+    [id]/page.tsx            szczegóły produktu + generateMetadata (Lab 07)
+    [id]/not-found.tsx       widok braku produktu z linkiem do katalogu (Lab 07)
+    [id]/error.tsx           granica błędu szczegółów (Lab 07)
+    [id]/loading.tsx         stan ładowania szczegółów (Lab 07)
   api/products/route.ts      GET /api/products (rozszerzenie)
 components/
   SiteHeader.tsx, SiteFooter.tsx         serwerowe
   NavLink.tsx                            klient: usePathname() → aria-current i klasa .active
+  products/CatalogFilters.tsx            serwerowy formularz GET (next/form) filtrów katalogu (Lab 07)
   LayoutStateDemo.tsx                    klient: licznik w layoucie (rozszerzenie)
   products/ProductList.tsx, ProductCard.tsx   serwerowe
   products/DescriptionToggle.tsx         klient: rozwijanie opisu (dostaje tylko jeden string)
 lib/
-  site.ts, format.ts                     stałe projektu, formatowanie ceny (grosze → zł)
+  site.ts, format.ts                     stałe projektu, formatowanie ceny (grosze → zł) i daty (UTC)
+  navigation.ts                          linkState(): dopasowanie aktywnego linku do ścieżki (Lab 07)
+  products/catalog-params.ts             searchParams katalogu → ustawienia, komunikaty, kryteria (Lab 07)
+  products/product-id.ts                 walidacja ID z adresu /product-list/[id] (Lab 07)
+  products/images.ts                     teksty alt grafik
   products/types.ts                      Product, ProductCriteria, ProductRepository
   products/validation.ts                 walidacja rzeczywistych danych
   products/query.ts                      klucz nazwy, filtrowanie i sortowanie (czyste funkcje)
@@ -90,11 +102,187 @@ scripts/                                 generator danych i grafik
 tests/                                   testy Vitest
 ```
 
+## Lab 07 — trasy dynamiczne i filtry
+
+Gałąź `lab07` utworzona z `lab06` (lokalny `main` nie zawierał jeszcze scalonego Lab 06). Środowisko i wersje bez
+zmian względem Lab 06 (tabela [Wersje](#wersje)); dane, kontrakt repozytorium i walidator zachowane.
+
+### Kontrakt URL katalogu `/product-list`
+
+| Parametr | Dozwolone wartości | Brak parametru |
+| --- | --- | --- |
+| `type` | `all`, `cpu`, `gpu`, `ram`, `disk` | `all` — wszystkie kategorie |
+| `stock` | `all`, `available` (`amount > 0`), `unavailable` (`amount = 0`) | `all` |
+| `sort` | `name` — klucz nazwy rosnąco (UTF-8, Lab 06); `newest` — data malejąco | `name` |
+
+- Wszystkie trzy kryteria działają łącznie. Remisy w obu sortowaniach: `id` rosnąco (jak w Lab 06).
+- Nieznana (także inna wielkość liter, np. `GPU`), pusta lub **powtórzona** wartość rozpoznanego parametru →
+  wartość domyślna tego parametru + komunikat „Pominięto błędne ustawienie …”. Pozostałe poprawne kryteria zostają.
+- Nieznane nazwy parametrów (np. `page`, `utm_source`) są ignorowane bez komunikatu.
+- Pusty wynik to zwykły stan: komunikat „Brak produktów spełniających wybrane kryteria.” i link „Wyczyść filtry”.
+
+Przykładowe adresy (dla danych z ziarnem 1401):
+
+| Adres | Wynik |
+| --- | --- |
+| `/product-list` | 100 produktów, po nazwie |
+| `/product-list?type=gpu&stock=available&sort=newest` | 22 dostępne karty graficzne, od najnowszych |
+| `/product-list?type=disk&stock=unavailable` | 10 niedostępnych dysków |
+| `/product-list?type=cpu&stock=unavailable` | pusta lista (wszystkie procesory są dostępne) |
+| `/product-list?type=gpu&type=cpu&sort=newest` | wszystkie kategorie od najnowszych + komunikat o filtrze kategorii |
+| `/product-list?type=psu&stock=&sort=price&foo=1` | ustawienia domyślne + 3 komunikaty; `foo` zignorowane |
+
+Implementacja:
+
+- `app/product-list/page.tsx` (Server Component) robi `await searchParams` — zwykły obiekt
+  `Record<string, string | string[] | undefined>`, nie `URLSearchParams`. `parseCatalogSearchParams()`
+  (`lib/products/catalog-params.ts`, czyste funkcje) zamienia go na pełne ustawienia + listę problemów,
+  `toProductCriteria()` na typowane `ProductCriteria` (`all` → brak filtra). Repozytorium nigdy nie dostaje
+  surowego obiektu z adresu.
+- Kontrolki: `components/products/CatalogFilters.tsx` — komponent serwerowy z `<Form action="/product-list">` z
+  `next/form` (formularz GET, trzy `<select>` z etykietami, przycisk „Zastosuj” i link „Wyczyść filtry” →
+  `/product-list`). Ustawienia stosuje się jawnie przyciskiem, a formularz zawsze wysyła wszystkie trzy pola, więc
+  zmiana jednego filtra zachowuje pozostałe. Bez JavaScriptu działa jak zwykły formularz GET.
+- `<Form>` wykonuje nawigację klientową z **`push`** (domyślnie): każde zatwierdzenie to nowy wpis historii, więc
+  Wstecz/Dalej przywracają poprzednie filtry. `replace` nie jest używane — zatwierdzenie filtra to świadoma decyzja
+  użytkownika, którą powinien móc cofnąć.
+- Stan nie żyje w `useState`: kontrolki mają `defaultValue` z ustawień odczytanych z URL, a formularz ma `key`
+  zależny od tych ustawień, więc po Wstecz/Dalej React montuje go ponownie i kontrolki zgadzają się z adresem.
+  `useSearchParams` nie jest potrzebne (brak klientowego odczytu adresu), więc nie ma też granicy `Suspense` dla
+  tego hooka.
+- Strona nie wywołuje już `connection()` — odczyt `searchParams` sam w sobie czyni ją dynamiczną (ƒ w `build`).
+
+### Szczegóły produktu `/product-list/[id]`
+
+- Każdy produkt w katalogu linkuje (`Link`) do `/product-list/<id>`. Strona pokazuje nazwę, kod, kategorię, opis,
+  cenę w zł, stan magazynowy, datę (UTC) i obraz (`Image` 400×400 z `sizes` i `alt`).
+- `parseProductId()` (`lib/products/product-id.ts`) sprawdza **całą** wartość tekstową: `^[1-9][0-9]*$` (cyfry
+  dziesiętne, bez znaku i zer wiodących), potem `Number.isSafeInteger` i zakres 1…2147483647 — **przed** odczytem
+  repozytorium. `parseInt("12abc")` dałoby 12, dlatego nie jest używane.
+- Zły format, przekroczenie zakresu i `null` z repozytorium → `notFound()` → `app/product-list/[id]/not-found.tsx`
+  („Nie znaleziono produktu” + link do katalogu). Awaria repozytorium nie jest zamieniana na `null` —
+  rzucony wyjątek obsługuje `app/product-list/[id]/error.tsx` („Nie udało się wczytać produktu”, `retry()`).
+- Produkt z `amount = 0` istnieje i ma zwykłą stronę („niedostępny — 0 szt.”).
+- `generateMetadata` korzysta z tej samej funkcji `loadProduct`, opakowanej w `cache()` z React — w jednym
+  żądaniu repozytorium jest czytane raz dla metadanych i strony. Tytuł: nazwa produktu; dla braku produktu
+  „Nie znaleziono produktu”.
+- Własne `loading.tsx` szczegółów — bez niego podczas przejścia na produkt widać było stan ładowania katalogu.
+
+### Nawigacja
+
+- `NavLink` (mały komponent klienta, `usePathname`) korzysta z `linkState()` (`lib/navigation.ts`): `/` tylko
+  dokładnie; inne linki na granicy segmentu — `/product-list` i `/product-list/7` tak, `/product-listing` nie.
+- Dokładne dopasowanie → `aria-current="page"` (tło); strona wewnątrz sekcji, np. produkt →
+  `aria-current="true"` (tło + podkreślenie). Wyróżnienie jest widoczne bez najechania myszą; fokus — obramowanie
+  3 px (`:focus-visible`). Ten sam `NavLink` służy w okruszkach katalogu.
+- Strona produktu ma link „← Wróć do katalogu” (oraz okruszek „Katalog”) — powrót działa także przy wejściu
+  bezpośrednim, bez historii przeglądarki.
+
+### Testy (Lab 07)
+
+- `tests/catalog-params.test.ts` — poprawna kombinacja, brak wartości, wartości domyślne podane jawnie, nieznana
+  wartość, wielkość liter, pusty tekst, powtórzony klucz (także z równymi wartościami), kilka błędów naraz,
+  ignorowanie nieznanych nazw, brak mutacji wejścia, `toProductCriteria`, `catalogHref`, treść komunikatu.
+- `tests/product-id.test.ts` — poprawne ID (1, 2147483647) i odrzucane: `abc`, `12abc`, `0`, `-1`, `+1`, `01`,
+  `1.0`, `1e3`, spacje, pusty tekst, `0x10`, `2147483648`, liczby poza bezpiecznym zakresem, cyfry arabskie.
+- `tests/navigation.test.ts` — dopasowanie aktywnej sekcji.
+- Zapytania repozytorium bez mutowania wejścia — testy z Lab 06 (`tests/query.test.ts`), `null` dla nieznanego ID.
+- Dane: wszystkie procesory dostępne (kombinacja bez wyników).
+
+### Scenariusze odbioru (wersja produkcyjna, `npm run start`)
+
+Sprawdzone `curl` i przeglądarką Microsoft Edge sterowaną skryptem (`playwright-core`, poza repozytorium).
+
+| Scenariusz | Wynik |
+| --- | --- |
+| Produkt dostępny (`/product-list/5`) i ze stanem zero (`/product-list/2`) | obie strony działają; np. id 1: kod `9MB74V001M`, „927,00 zł”, data „27 stycznia 2025 00:35 UTC” |
+| Błędny/nieistniejący `id`: `abc`, `12abc`, `0`, `-1`, `01`, `2147483648`, `9007199254740993`, `99999999999999999999`, `101`, `2147483647` | widok „Nie znaleziono produktu”, tytuł „Nie znaleziono produktu”, `<meta name="robots" content="noindex">` |
+| Filtry i sortowanie łącznie | każdy wynik spełnia wszystkie kryteria, kolejność zgodna z regułą, kontrolki = adres |
+| Pusty wynik i błędne parametry | `?type=cpu&stock=unavailable` → pusta lista + „Wyczyść filtry”; błędne parametry → domyślne + komunikaty |
+| Link, odświeżenie, Wstecz i Dalej | „Zastosuj” → nowy URL; zmiana samej kategorii zachowuje `stock` i `sort`; Wstecz z produktu i między filtrami oraz Dalej przywracają URL, kontrolki i wynik; odświeżenie i nowa karta z skopiowanym URL dają ten sam widok; „Katalog” ma `aria-current="page"` na liście i `"true"` na produkcie |
+| Awaria szczegółów i metadanych | patrz niżej — widok błędu, nie braku produktu; brak treści wyjątku w przeglądarce |
+
+### Kontrolowana awaria szczegółów i `generateMetadata`
+
+Wymuszenie dodawane tymczasowo w `app/product-list/[id]/page.tsx`, build produkcyjny, wejście na
+`/product-list/5`, potem usunięcie wymuszenia i ponowny build.
+
+| Wariant | Log serwera | Widok w przeglądarce |
+| --- | --- | --- |
+| A: `Promise.reject(new Error("Forced details failure (secret-detail-XYZ)"))` w komponencie strony | `⨯ Error: Forced details failure (secret-detail-XYZ)`, `digest: '1787501380'` | „Nie udało się wczytać produktu”, kod zgłoszenia, „Spróbuj ponownie”; tytuł produktu (metadane się udały); brak widoku braku produktu |
+| B: ten sam wyjątek w `generateMetadata` | `⨯ Error: Forced metadata failure (secret-detail-XYZ)`, `digest: '3024179168'` | ten sam widok błędu z `[id]/error.tsx`, pusty tytuł; brak widoku braku produktu |
+
+W obu wariantach tekst `secret-detail` nie wystąpił ani w odpowiedzi HTTP, ani w DOM — tylko w logu serwera.
+Status HTTP: 200, bo `loading.tsx` tworzy granicę Suspense i szkielet jest wysyłany strumieniowo przed błędem.
+
+### Wejście bezpośrednie a przejście przez `Link` (narzędzia sieciowe)
+
+- Wejście bezpośrednie `/product-list/5`: `GET /product-list/5` → `text/html` (cały dokument), potem prefetch
+  widocznych linków jako `?_rsc=…` (`text/x-component`).
+- W katalogu widoczne linki produktów są prefetchowane (`next-router-prefetch: 1`, w tym `/_tree` segmentów) —
+  dla trasy dynamicznej tylko do granicy `loading.tsx`. Kliknięcie: jedno żądanie
+  `GET /product-list/43?_rsc=…` (`rsc: 1`, `text/x-component`) — payload RSC zamiast nowego HTML, układ zostaje.
+- Nieznany ID (`/product-list/999`): widok braku produktu, ale **HTTP 200**. Szkielet z `loading.tsx` jest wysłany
+  zanim `notFound()` zostanie wywołane, więc nagłówka nie można zmienić; Next.js przesyła znacznik
+  `NEXT_HTTP_ERROR_FALLBACK;404`, renderuje `not-found.tsx` i dodaje `noindex`. Nieznany URL bez dopasowanej trasy
+  (np. `/nope`) daje prawdziwe 404.
+
+### Odpowiedzi na pytania (Lab 07)
+
+**Błędny format ID, brak produktu i awaria — czym się różnią?** Błędny format (`12abc`, `01`, `0`) to błąd
+klienta wykryty przed odczytem danych — repozytorium nie jest pytane. Brak produktu to poprawny ID, dla którego
+repozytorium zwraca `null`. Oba przypadki dają widok „nie znaleziono” (`notFound()`). Awaria to odrzucona
+Promise repozytorium — nieoczekiwany błąd serwera, logowany i pokazywany przez `error.tsx` z możliwością
+ponowienia; nie wolno go udawać brakiem produktu, bo ukryłby problem i dał nieprawdziwą informację.
+
+**Dlaczego folder `[id]` nie oznacza, że strona zawsze renderuje się przy żądaniu?** Segment dynamiczny określa
+tylko, że część adresu jest parametrem. To, czy strona jest prerenderowana, zależy od `generateStaticParams`
+(może zbudować wybrane ID w czasie `build`), od `dynamicParams` i od użycia dynamicznych API (`searchParams`,
+`cookies`, `connection` itd.). Bez `generateStaticParams` Next 16.3 renderuje `/product-list/[id]` przy żądaniu (ƒ).
+
+**Gdzie wykonują się odczyt danych i walidacja?** Na serwerze: `parseProductId`, `parseCatalogSearchParams` i
+repozytorium działają w Server Components (`page.tsx`, `generateMetadata`). Do przeglądarki trafia wynik
+renderowania; `repository.ts` ma `import "server-only"`.
+
+**Dlaczego walidujemy adres mimo kontrolek?** Adres można wpisać, skopiować, zmienić ręcznie albo dostać z
+zewnętrznego linku — kontrolki ograniczają tylko jeden sposób jego tworzenia. Serwer nie może ufać danym
+wejściowym.
+
+**Co się stanie po przesłaniu tego samego klucza dwa razy?** `searchParams` zawiera wtedy tablicę (`type:
+["gpu","cpu"]`). Nie zgadujemy, która wartość jest właściwa: parametr dostaje wartość domyślną, użytkownik widzi
+komunikat, pozostałe parametry działają.
+
+**Dlaczego filtr w `useState` nie odtwarza widoku z udostępnionego linku?** Stan komponentu istnieje tylko w
+pamięci jednej karty przeglądarki; nie ma go w URL, więc nowa karta, odświeżenie albo inna osoba zaczynają od
+wartości początkowej. Serwer też go nie zna, więc nie może wyrenderować przefiltrowanej listy.
+
+**Co zachowuje nawigacja przez `Link`, a co pełne przeładowanie?** `Link` podmienia tylko zmieniony segment:
+layouty i stan ich komponentów klienta (np. licznik w stopce, okruszki) zostają, pobierany jest payload RSC.
+Pełne przeładowanie pobiera nowy dokument HTML i buduje drzewo React od nowa — stan komponentów znika, zostaje
+tylko to, co jest w URL.
+
+**Dlaczego komponent z `use client` może dostać początkowy HTML z serwera?** Komponenty klienta też są renderowane
+na serwerze (SSR) do HTML; w przeglądarce przechodzą hydratację i dopiero wtedy obsługują zdarzenia. `use client`
+wyznacza granicę bundla, a nie miejsce pierwszego renderowania. `NavLink` z `usePathname` daje więc od razu
+poprawne `aria-current` w HTML.
+
+**Czy wyróżnienie sekcji wymaga pobrania katalogu do przeglądarki?** Nie. `NavLink` dostaje tylko `href` i etykietę,
+a ścieżkę czyta z routera (`usePathname`). Dane produktów zostają na serwerze.
+
+### Ograniczenia (Lab 07)
+
+- Widok braku produktu dla trasy `/product-list/[id]` ma status 200 (streaming przez `loading.tsx`); kod 404
+  dostaje tylko nieznany URL bez dopasowanej trasy.
+- Kontrolki nie stosują się automatycznie po zmianie — wymagają „Zastosuj” (przewidywalne, jeden wpis historii).
+- Adres po „Zastosuj” zawiera wszystkie trzy parametry, także domyślne (`?type=all&stock=all&sort=name`).
+- Okruszki nie pokazują nazwy produktu (layout katalogu nie zna `id`).
+
 ## Dane i kontrakt repozytorium
 
 - `data/products.json` tworzy `scripts/generate-products.mjs` (PRNG mulberry32, ziarno 1401). Dwa uruchomienia z
-  tym samym ziarnem dają identyczny plik (ten sam SHA-256 `6536278e…44a865f` przy zakończeniach linii LF).
-- Zawartość: 4 kategorie po 25 produktów, 20 produktów z `amount = 0` (w każdej kategorii), nazwy z polskimi
+  tym samym ziarnem dają identyczny plik (ten sam SHA-256 `bc5e107d…6fdedd` przy zakończeniach linii LF).
+- Zawartość: 4 kategorie po 25 produktów, 17 produktów z `amount = 0` (w kategoriach gpu, ram i disk; od Lab 07
+  wszystkie procesory są dostępne, aby `?type=cpu&stock=unavailable` dawało pusty wynik), nazwy z polskimi
   znakami, nazwy zapisane w całości wielkimi oraz małymi literami, kilka par identycznych nazw z różnymi `id`
   (np. 10 i 50), nazwa różniąca się tylko wielkością liter (3 i 23) oraz nazwa zapisana w Unicode NFD (`id` 15).
 - `price` to całkowite grosze; widok formatuje złote przez `Intl.NumberFormat("pl-PL", { currency: "PLN" })`.

@@ -293,6 +293,39 @@ a ścieżkę czyta z routera (`usePathname`). Dane produktów zostają na serwer
   wejściu bezpośrednim (200); kliknięcie w panelu prowadzi do produktu; na 375 px panel jest pod katalogiem,
   bez przewijania w poziomie.
 
+#### Modal obrazu — Intercepting Routes + slot `@modal`
+
+- Cel: kliknięcie obrazu na stronie produktu otwiera powiększenie w modalu, a ten sam URL
+  `/product-list/<id>/image` otwarty bezpośrednio lub odświeżony pokazuje pełną stronę obrazu.
+- Pliki: `app/product-list/[id]/image/page.tsx` (pełna strona), `app/product-list/@modal/(.)[id]/image/page.tsx`
+  (przechwycona trasa → `components/ImageModal.tsx`), `@modal/default.tsx`, `@modal/page.tsx` i
+  `@modal/[...catchAll]/page.tsx` (puste stany slotu). Wspólny odczyt: `lib/products/load-product.ts`
+  (`server-only`, `cache()`), duży obraz: `ProductImageLarge` (`Image` 800×800, `sizes`).
+- Poziom `(.)`: `@modal` leży w `app/product-list/`, a slot nie jest segmentem, więc `(.)[id]/image` oznacza
+  `/product-list/[id]/image` — ten sam poziom segmentów co `children` layoutu katalogu.
+- Modal: natywny `<dialog>` z `showModal()` — strona pod spodem jest nieaktywna (inert), Escape zamyka, fokus
+  trafia na „Zamknij”. Zamknięcie (przycisk, Escape, kliknięcie tła) = `router.back()`, więc URL wraca do produktu.
+  Przy otwarciu komponent zapamiętuje element z fokusem (link „Powiększ obraz”) i przywraca na nim fokus przy
+  odmontowaniu.
+- Pusty slot po wyjściu: `default.tsx` działa tylko przy twardej nawigacji. Przy nawigacji klientowej slot
+  zachowałby modal, dlatego `@modal/page.tsx` (dla `/product-list`) i `@modal/[...catchAll]/page.tsx` (dla
+  głębszych adresów) zwracają `null`. Przechwycona trasa `(.)[id]/image` ma pierwszeństwo przed catch-all.
+- Sprawdzone w produkcji (Edge, klawiatura i mysz):
+
+| Akcja | Wynik |
+| --- | --- |
+| fokus na obrazie + Enter | URL `/product-list/5/image`, modal otwarty, fokus na „Zamknij”, pod spodem strona produktu |
+| Escape / „Zamknij” / kliknięcie tła / Wstecz | modal zamknięty, URL `/product-list/5`, fokus wraca na „Powiększ obraz: …” |
+| Dalej po zamknięciu | modal otwiera się ponownie |
+| odświeżenie na `/product-list/5/image`, wejście bezpośrednie `/product-list/97/image` | pełna strona obrazu (200, tytuł „Obraz: …”), bez modalu |
+| przejście linkiem do `/product-list` z adresu modalu | pusty slot, modal nie wraca |
+| `/product-list/abc/image`, `/product-list/1/2/3` | widok „nie znaleziono” (status 200 — streaming) |
+
+- Tab z jedynego przycisku w modalu przechodzi do interfejsu przeglądarki — tak działa natywny `<dialog>`;
+  elementy strony pod modalem nie dostają fokusu.
+- Prawdziwe zdjęcia i odznaki zapisałem ponownie w 800×800 px (z tych samych plików z Commons), aby powiększenie
+  było ostre; grafiki zastępcze i logo Radeon zostały w 400 px.
+
 ### Ograniczenia (Lab 07)
 
 - Widok braku produktu dla trasy `/product-list/[id]` ma status 200 (streaming przez `loading.tsx`); kod 404

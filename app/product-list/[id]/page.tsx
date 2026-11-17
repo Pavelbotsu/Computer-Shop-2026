@@ -2,21 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
 import { formatDate, formatPrice } from "@/lib/format";
 import { productImageAlt } from "@/lib/products/images";
-import { parseProductId } from "@/lib/products/product-id";
-import { productRepository } from "@/lib/products/repository";
+import { loadProduct } from "@/lib/products/load-product";
 import { PRODUCT_TYPE_LABELS } from "@/lib/products/types";
 
-// One read per request, shared by generateMetadata and the page (React cache dedupes the call).
+// loadProduct: one read per request, shared by generateMetadata and the page (React cache()).
 // null  → invalid id format/range or unknown id (→ notFound()).
 // throw → repository failure; it is NOT turned into null, so error.tsx handles it.
-const loadProduct = cache(async (rawId: string) => {
-  const id = parseProductId(rawId);
-  if (id === null) return null;
-  return productRepository.getProductById(id);
-});
 
 export async function generateMetadata({ params }: PageProps<"/product-list/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -42,15 +35,26 @@ export default async function ProductPage({ params }: PageProps<"/product-list/[
         <Link href="/product-list">← Wróć do katalogu</Link>
       </p>
       <div className="product-details-grid">
-        <Image
-          src={product.image}
-          alt={productImageAlt(product)}
-          width={400}
-          height={400}
-          sizes="(max-width: 40rem) 100vw, 320px"
-          className="product-details-image"
-          priority
-        />
+        {/* Soft navigation to /product-list/<id>/image is intercepted by @modal/(.)[id]/image (modal);
+            direct entry or refresh of that URL renders the full page [id]/image/page.tsx. */}
+        <Link
+          href={`/product-list/${product.id}/image`}
+          className="image-link"
+          aria-label={`Powiększ obraz: ${product.name}`}
+        >
+          <Image
+            src={product.image}
+            alt={productImageAlt(product)}
+            width={400}
+            height={400}
+            sizes="(max-width: 40rem) 100vw, 320px"
+            className="product-details-image"
+            priority
+          />
+          <span className="image-link-hint" aria-hidden="true">
+            Powiększ
+          </span>
+        </Link>
         <div>
           <h1 id="product-title">{product.name}</h1>
           <dl className="details-list">

@@ -388,6 +388,66 @@ main {
   font-weight: 700;
 }
 
+/* Image link, modal and full image page */
+.image-link {
+  position: relative;
+  display: block;
+  border-radius: 8px;
+}
+
+.image-link-hint {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.image-large {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.image-modal {
+  width: min(100% - 2rem, 42rem);
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.image-modal::backdrop {
+  background: rgb(15 20 35 / 0.7);
+}
+
+.image-modal-body {
+  padding: 1rem;
+}
+
+.image-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.image-modal-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 40rem) {
   .product-details-grid {
     grid-template-columns: 1fr;

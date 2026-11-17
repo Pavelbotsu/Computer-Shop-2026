@@ -123,8 +123,12 @@ for (let id = 1; id <= COUNT; id++) {
 }
 
 // Fixed edge cases, independent of random draws:
-// 1. at least one product with zero stock in every category,
-for (let i = 0; i < TYPES.length; i++) products[i].amount = 0;
+// 1. zero stock in gpu, ram and disk; every CPU is in stock, so the catalog filter
+//    ?type=cpu&stock=unavailable is a valid query with an empty result (Lab 07),
+for (let i = 1; i < TYPES.length; i++) products[i].amount = 0;
+for (const product of products) {
+  if (product.type === "cpu" && product.amount === 0) product.amount = 1 + (product.id % 9);
+}
 // 2. two identical names with different ids (same category: ids 10 and 50 are both gpu),
 products[49].name = products[9].name;
 // 3. a name with Polish letters written in decomposed Unicode (NFD),

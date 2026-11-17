@@ -1,26 +1,53 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import Link from "next/link";
+import CatalogFilters from "@/components/products/CatalogFilters";
 import ProductList from "@/components/products/ProductList";
+import { describeIssue, parseCatalogSearchParams, toProductCriteria } from "@/lib/products/catalog-params";
 import { productRepository } from "@/lib/products/repository";
+import { PRODUCT_TYPE_LABELS } from "@/lib/products/types";
 
 export const metadata: Metadata = { title: "Katalog produktów" };
 
-// Server Component: the repository call runs only on the server.
-// The browser receives HTML + RSC payload; the only client props are the
-// description strings passed to DescriptionToggle.
-export default async function ProductListPage() {
-  // Render at request time: data is read per request and a repository failure
-  // is handled by error.tsx instead of breaking the static prerender in `next build`.
-  await connection();
-  const products = await productRepository.getProducts({ sort: "name" });
+const STOCK_LABELS = { all: "wszystkie", available: "tylko dostępne", unavailable: "tylko niedostępne" } as const;
+const SORT_LABELS = { name: "według nazwy (A–Z)", newest: "od najnowszych" } as const;
+
+// Server Component: the URL is the source of truth for the catalog state.
+// Reading searchParams makes the page dynamic (rendered per request); the repository
+// call runs only on the server and receives validated, typed criteria — never the raw URL object.
+export default async function ProductListPage({ searchParams }: PageProps<"/product-list">) {
+  const { settings, issues } = parseCatalogSearchParams(await searchParams);
+  const products = await productRepository.getProducts(toProductCriteria(settings));
 
   return (
     <>
       <h1>Katalog produktów</h1>
-      <p className="muted">
-        Sortowanie: według nazwy (rosnąco). Liczba produktów: {products.length}.
+      <CatalogFilters settings={settings} />
+
+      {issues.length > 0 && (
+        <div className="notice" role="status">
+          <ul className="issue-list">
+            {issues.map((issue) => (
+              <li key={issue.param}>{describeIssue(issue)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <p className="muted" aria-live="polite">
+        Kategoria: {settings.type === "all" ? "wszystkie" : PRODUCT_TYPE_LABELS[settings.type]} · dostępność:{" "}
+        {STOCK_LABELS[settings.stock]} · sortowanie: {SORT_LABELS[settings.sort]}. Liczba produktów: {products.length}.
       </p>
-      <ProductList products={products} />
+
+      {products.length === 0 ? (
+        <div className="notice" role="status">
+          <p>Brak produktów spełniających wybrane kryteria.</p>
+          <p>
+            <Link href="/product-list">Wyczyść filtry</Link>
+          </p>
+        </div>
+      ) : (
+        <ProductList products={products} />
+      )}
     </>
   );
 }

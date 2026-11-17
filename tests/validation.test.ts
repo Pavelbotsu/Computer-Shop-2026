@@ -110,10 +110,14 @@ describe("data/products.json", () => {
   });
 
   it("covers all categories and contains zero stock", () => {
-    for (const type of PRODUCT_TYPES) {
-      expect(data.some((p) => p.type === type)).toBe(true);
+    for (const type of PRODUCT_TYPES) expect(data.some((p) => p.type === type)).toBe(true);
+    for (const type of ["gpu", "ram", "disk"] as const) {
       expect(data.some((p) => p.type === type && p.amount === 0)).toBe(true);
     }
+  });
+
+  it("has every CPU in stock, so cpu + unavailable is an empty combination (Lab 07)", () => {
+    expect(data.filter((p) => p.type === "cpu" && p.amount === 0)).toEqual([]);
   });
 
   it("points every image URL at an existing file in public/", () => {

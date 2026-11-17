@@ -5,7 +5,7 @@
     "name": "Procesor desktopowy Ryzen 5 7600 wersja specjalna",
     "type": "cpu",
     "price": 92700,
-    "amount": 0,
+    "amount": 27,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2025-01-27T00:35:07.176Z",
     "image": "/images/products/amd-ryzen-5-7600.webp"
@@ -225,7 +225,7 @@
     "name": "procesor ryzen 9 7900x oem",
     "type": "cpu",
     "price": 99501,
-    "amount": 0,
+    "amount": 4,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-03-10T12:51:37.597Z",
     "image": "/images/products/amd-ryzen-9-7900x.webp"
@@ -577,7 +577,7 @@
     "name": "CPU RYZEN 9 7900X BOX",
     "type": "cpu",
     "price": 242700,
-    "amount": 0,
+    "amount": 9,
     "description": "Procesor do komputerów stacjonarnych. Gwarancja producenta 36 miesięcy.",
     "date": "2026-07-28T15:33:25.096Z",
     "image": "/images/products/amd-ryzen-9-7900x.webp"

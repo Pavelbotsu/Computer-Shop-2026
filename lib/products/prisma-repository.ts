@@ -6,12 +6,18 @@ import { PRODUCT_ROW_INCLUDE, productFromRow } from "./persistence";
 import { isProductId } from "./product-id";
 import { PRODUCT_TYPES, type ProductCriteria, type ProductRepository, type ProductSort, type ProductType } from "./types";
 
-/** WHERE built from already validated, typed criteria - never from the raw URL object. */
-export function productWhere(criteria: ProductCriteria): Prisma.ProductWhereInput {
+/**
+ * WHERE built from already validated, typed criteria - never from the raw URL object.
+ * The category is filtered by its resolved id, not by a relation filter on `category.code`:
+ * Prisma turns a relation filter into `LEFT JOIN "Category" ... WHERE j0.code = $1`, which hides
+ * the category id from the planner, so no index on ("categoryId", ...) can serve the query
+ * (measured in scripts/explain-catalog.ts, see README).
+ */
+export function productWhere(stock: ProductCriteria["stock"], categoryId?: number): Prisma.ProductWhereInput {
   const where: Prisma.ProductWhereInput = {};
-  if (criteria.type !== undefined) where.category = { code: criteria.type };
-  if (criteria.stock === "available") where.amount = { gt: 0 };
-  if (criteria.stock === "unavailable") where.amount = 0;
+  if (categoryId !== undefined) where.categoryId = categoryId;
+  if (stock === "available") where.amount = { gt: 0 };
+  if (stock === "unavailable") where.amount = 0;
   return where;
 }
 
@@ -32,8 +38,16 @@ export function productOrderBy(sort: ProductSort = "name"): Prisma.ProductOrderB
 export function createPrismaProductRepository(db: () => PrismaClient): ProductRepository {
   return {
     async getProducts(criteria) {
-      const rows = await db().product.findMany({
-        where: productWhere(criteria),
+      const client = db();
+      let categoryId: number | undefined;
+      if (criteria.type !== undefined) {
+        // One lookup on the unique index "Category_code_key"; no such category -> no products.
+        const category = await client.category.findUnique({ where: { code: criteria.type }, select: { id: true } });
+        if (!category) return [];
+        categoryId = category.id;
+      }
+      const rows = await client.product.findMany({
+        where: productWhere(criteria.stock, categoryId),
         orderBy: productOrderBy(criteria.sort),
         include: PRODUCT_ROW_INCLUDE,
       });

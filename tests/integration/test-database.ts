@@ -3,28 +3,9 @@ import "dotenv/config";
 
 import type { PrismaClient } from "@/lib/generated/prisma/client";
 import { createPrismaClient, requireEnvUrl } from "@/lib/prisma/create-client";
+import { assertSafeTestDatabaseUrl } from "@/scripts/lib/scratch-database";
 
-/**
- * Refuses any URL that could point at real data: the database must be local, its name must end
- * with "_test" and it must differ from DATABASE_URL. Called before every destructive operation.
- */
-export function assertSafeTestDatabaseUrl(url: string): URL {
-  const parsed = new URL(url);
-  const name = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
-  const appUrl = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null;
-
-  if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(parsed.hostname)) {
-    throw new Error(`Refusing to touch a non-local test database host "${parsed.hostname}".`);
-  }
-  if (!/_test$/.test(name)) {
-    throw new Error(`Refusing to use database "${name}" for tests: its name must end with "_test".`);
-  }
-  if (appUrl && appUrl.hostname === parsed.hostname && appUrl.port === parsed.port && appUrl.pathname === parsed.pathname) {
-    throw new Error("TEST_DATABASE_URL points at the same database as DATABASE_URL.");
-  }
-  return parsed;
-}
-
+/** TEST_DATABASE_URL, checked to be a local *_test database different from DATABASE_URL. */
 export function testDatabaseUrl(): string {
   const url = requireEnvUrl("TEST_DATABASE_URL");
   assertSafeTestDatabaseUrl(url);

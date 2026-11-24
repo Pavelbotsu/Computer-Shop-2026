@@ -1,0 +1,33 @@
+# Local PostgreSQL for the shop (Lab 08). Values come from .env (see .env.example).
+#   docker compose up -d --wait     start and wait until the health check passes
+#   docker compose stop postgres     stop, data stays in the named volume
+#   docker compose down -v           DELETES the volume and all data - not a restart command
+name: computer-shop-2026pb
+
+services:
+  postgres:
+    # Major version is pinned: an existing volume must not be opened by another major version
+    # without a dump/restore or pg_upgrade plan.
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      # Published on the loopback interface only - not reachable from other machines.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # Data directory layout of the postgres:17 image.
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1: during first-time initialisation the entrypoint runs a temporary server
+      # without TCP, so the check only passes once the real server accepts TCP connections.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  postgres-data:

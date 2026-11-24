@@ -9,7 +9,12 @@
     "lint": "eslint",
     "test": "vitest run",
     "generate:data": "node scripts/generate-products.mjs",
-    "generate:images": "node scripts/generate-images.mjs"
+    "generate:images": "node scripts/generate-images.mjs",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -38,5 +43,6 @@
   },
   "engines": {
     "node": ">=24 <25"
-  }
+  },
+  "type": "module"
 }

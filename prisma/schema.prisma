@@ -1,0 +1,13 @@
+// Prisma schema of the computer shop (Lab 08).
+// The connection URL lives in prisma.config.ts (CLI) and in the PrismaPg adapter (application),
+// not in the datasource block.
+
+generator client {
+  provider = "prisma-client"
+  // Relative to this file. Generated code is git-ignored and rebuilt by `npx --no-install prisma generate`.
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

@@ -27,28 +27,76 @@ model Category {
 model Product {
   /// Explicit ids imported from data/products.json (1..2147483647) - existing URLs stay valid.
   /// No autoincrement: the catalog does not create products yet. CHECK "product_id_positive".
-  id          Int      @id
+  id          Int        @id
   /// 10 uppercase ASCII letters or digits - CHECK "product_code_format".
-  code        String   @unique @db.VarChar(10)
+  code        String     @unique @db.VarChar(10)
   /// Original name for display. CHECK "product_name_not_blank".
-  name        String   @db.Text
+  name        String     @db.Text
   /// nameSortKey(name) from lib/products/query.ts, column collation "C" (byte order of UTF-8).
   /// Repository detail - never exposed to views.
-  nameSortKey String   @db.Text
-  description String   @db.Text
+  nameSortKey String     @db.Text
+  description String     @db.Text
   /// Integer grosze, 0..2147483647 (int4) - CHECK "product_price_nonnegative".
   price       Int
   /// Units in stock, 0..2147483647 (int4) - CHECK "product_amount_nonnegative".
   amount      Int
   /// Source date in UTC with millisecond precision; the "newest" sort uses it.
-  date        DateTime @db.Timestamptz(3)
+  date        DateTime   @db.Timestamptz(3)
   /// Local URL of a file in public/, e.g. /images/products/cpu.webp.
-  image       String   @db.Text
+  image       String     @db.Text
   categoryId  Int
   /// Restrict: a category that still has products cannot be deleted.
-  category    Category @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  category    Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cartItems   CartItem[]
 
   /// PostgreSQL does not index foreign keys automatically. This index serves the catalog filter
   /// (?type=... -> WHERE "categoryId" = $1) and the FK check when a category is deleted.
   @@index([categoryId])
+}
+
+// ---------------------------------------------------------------------------
+// Extension "cart model" (Lab 08). No login yet: sessions and provider accounts arrive in Lab 09.
+// ---------------------------------------------------------------------------
+
+/// Shop user in the shape Better Auth expects (string id, name, unique email, emailVerified,
+/// optional image, timestamps). Mapped to Better Auth's default table name "user".
+/// No password column: credentials will live in Better Auth's "account" table.
+model User {
+  id            String   @id
+  name          String   @db.Text
+  email         String   @unique @db.Text
+  emailVerified Boolean  @default(false)
+  image         String?  @db.Text
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  cart          Cart?
+
+  @@map("user")
+}
+
+/// At most one cart per user (UNIQUE "userId"). Deleting the user deletes the cart.
+model Cart {
+  id        Int        @id @default(autoincrement())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  items     CartItem[]
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+}
+
+/// One line per product in a cart (UNIQUE cartId+productId). Quantity 1..99 - CHECK "cart_item_quantity_range".
+model CartItem {
+  id        Int     @id @default(autoincrement())
+  cartId    Int
+  /// Deleting a cart deletes its items.
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  productId Int
+  /// A cart is not history: if a product is ever removed, it disappears from carts too.
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  quantity  Int
+
+  /// The unique index (cartId, productId) also serves lookups by cartId - no separate cartId index.
+  @@unique([cartId, productId])
+  /// FK index for the reverse side (cascade when a product is deleted).
+  @@index([productId])
 }

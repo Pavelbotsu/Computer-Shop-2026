@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { formatPrice } from "@/lib/format";
 import { parseCatalogPath } from "@/lib/products/catalog-path";
 import { productRepository } from "@/lib/products/repository";
-import { PRODUCT_TYPE_LABELS, PRODUCT_TYPES, type Product } from "@/lib/products/types";
+import { PRODUCT_TYPE_LABELS, PRODUCT_TYPES, type Product, type ProductType } from "@/lib/products/types";
 
 // Extension: optional catch-all segment [[...slug]] in a separate /catalog section.
 //   /catalog            → slug undefined   → list of categories
@@ -14,7 +15,7 @@ import { PRODUCT_TYPE_LABELS, PRODUCT_TYPES, type Product } from "@/lib/products
 // The basic /product-list/[id] route is untouched; this section only reads the same repository.
 
 type View =
-  | { kind: "root"; counts: Record<string, number> }
+  | { kind: "root"; counts: Record<ProductType, number> }
   | { kind: "category"; type: Product["type"]; products: Product[] }
   | { kind: "product"; product: Product };
 
@@ -24,9 +25,8 @@ const loadView = cache(async (slugKey: string): Promise<View | null> => {
   if (!path) return null;
 
   if (path.kind === "root") {
-    const all = await productRepository.getProducts({});
-    const counts = Object.fromEntries(PRODUCT_TYPES.map((t) => [t, all.filter((p) => p.type === t).length]));
-    return { kind: "root", counts };
+    // Counted by the database (GROUP BY), not by loading every product into memory.
+    return { kind: "root", counts: await productRepository.countProductsByType() };
   }
   if (path.kind === "category") {
     return { kind: "category", type: path.type, products: await productRepository.getProducts({ type: path.type }) };
@@ -37,7 +37,9 @@ const loadView = cache(async (slugKey: string): Promise<View | null> => {
   return { kind: "product", product };
 });
 
+// Used by both generateMetadata and the page: read the database per request (Lab 08 policy).
 async function viewFor(params: Promise<{ slug?: string[] }>) {
+  await connection();
   const { slug } = await params;
   return loadView((slug ?? []).join("/"));
 }

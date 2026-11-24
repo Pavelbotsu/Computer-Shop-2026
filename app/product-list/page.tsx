@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import CatalogFilters from "@/components/products/CatalogFilters";
 import ProductList from "@/components/products/ProductList";
 import { describeIssue, parseCatalogSearchParams, toProductCriteria } from "@/lib/products/catalog-params";
@@ -12,9 +13,11 @@ const STOCK_LABELS = { all: "wszystkie", available: "tylko dostępne", unavailab
 const SORT_LABELS = { name: "według nazwy (A–Z)", newest: "od najnowszych" } as const;
 
 // Server Component: the URL is the source of truth for the catalog state.
-// Reading searchParams makes the page dynamic (rendered per request); the repository
-// call runs only on the server and receives validated, typed criteria — never the raw URL object.
+// Rendering policy (Lab 08): read PostgreSQL on every request - `await connection()` makes the
+// intent explicit (searchParams alone would also make the page dynamic). The repository call runs
+// only on the server and receives validated, typed criteria — never the raw URL object.
 export default async function ProductListPage({ searchParams }: PageProps<"/product-list">) {
+  await connection();
   const { settings, issues } = parseCatalogSearchParams(await searchParams);
   const products = await productRepository.getProducts(toProductCriteria(settings));
 

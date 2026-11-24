@@ -1,13 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { formatPrice } from "@/lib/format";
 import { productImageAlt } from "@/lib/products/images";
 import { getFeaturedProducts } from "@/lib/products/featured";
 import { productRepository } from "@/lib/products/repository";
 import { PRODUCT_TYPE_LABELS } from "@/lib/products/types";
 
-// Server Component rendered by the @featured slot. Reads the same repository as the catalog.
+// Server Component rendered by the @featured slot. Reads the same repository as the catalog,
+// on every request (stock changes affect which products are recommended).
 export default async function FeaturedPanel() {
+  await connection();
   const products = await getFeaturedProducts(productRepository);
 
   return (

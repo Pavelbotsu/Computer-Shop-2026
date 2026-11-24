@@ -40,9 +40,17 @@ export interface ProductCriteria {
   sort?: ProductSort;
 }
 
+/**
+ * Read contract shared by every adapter (in-memory in tests, PostgreSQL in the app).
+ * - getProducts: [] for no results; ordering name = nameSortKey asc, id asc / newest = date desc, id asc.
+ * - getProductById: null for an unknown or out-of-range id (never an ORM error).
+ * - Any infrastructure failure rejects the promise - never turned into [] or null.
+ */
 export interface ProductRepository {
   getProducts(criteria: ProductCriteria): Promise<Product[]>;
   getProductById(id: number): Promise<Product | null>;
+  /** Number of products per category, computed by the source (no full read just to count). */
+  countProductsByType(): Promise<Record<ProductType, number>>;
 }
 
 export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {

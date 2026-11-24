@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { createPrismaClient, requireEnvUrl } from "@/lib/prisma/create-client";
 import { validateProducts } from "@/lib/products/validation";
 import { seedCatalog } from "./seed-catalog";
-import { seedDemoAccount } from "./seed-demo";
+import { seedDemoAccount, seedDemoOrders } from "./seed-demo";
 
 const SOURCE = new URL("../data/products.json", import.meta.url);
 
@@ -21,10 +21,11 @@ async function main(): Promise<void> {
     const summary = await seedCatalog(prisma, products);
     // Separate transaction: the demo account depends on the catalog, the catalog not on it.
     await seedDemoAccount(prisma);
+    const newOrders = await seedDemoOrders(prisma);
     const [categories, productsInDb] = await Promise.all([prisma.category.count(), prisma.product.count()]);
     console.log(
       `Seeded ${summary.categories} categories and ${summary.products} products ` +
-        `(database now holds ${categories} categories, ${productsInDb} products).`,
+        `(database now holds ${categories} categories, ${productsInDb} products; ${newOrders} new demo orders).`,
     );
   } finally {
     await prisma.$disconnect();

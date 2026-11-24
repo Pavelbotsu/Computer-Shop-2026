@@ -27,27 +27,28 @@ model Category {
 model Product {
   /// Explicit ids imported from data/products.json (1..2147483647) - existing URLs stay valid.
   /// No autoincrement: the catalog does not create products yet. CHECK "product_id_positive".
-  id          Int        @id
+  id          Int         @id
   /// 10 uppercase ASCII letters or digits - CHECK "product_code_format".
-  code        String     @unique @db.VarChar(10)
+  code        String      @unique @db.VarChar(10)
   /// Original name for display. CHECK "product_name_not_blank".
-  name        String     @db.Text
+  name        String      @db.Text
   /// nameSortKey(name) from lib/products/query.ts, column collation "C" (byte order of UTF-8).
   /// Repository detail - never exposed to views.
-  nameSortKey String     @db.Text
-  description String     @db.Text
+  nameSortKey String      @db.Text
+  description String      @db.Text
   /// Integer grosze, 0..2147483647 (int4) - CHECK "product_price_nonnegative".
   price       Int
   /// Units in stock, 0..2147483647 (int4) - CHECK "product_amount_nonnegative".
   amount      Int
   /// Source date in UTC with millisecond precision; the "newest" sort uses it.
-  date        DateTime   @db.Timestamptz(3)
+  date        DateTime    @db.Timestamptz(3)
   /// Local URL of a file in public/, e.g. /images/products/cpu.webp.
-  image       String     @db.Text
+  image       String      @db.Text
   categoryId  Int
   /// Restrict: a category that still has products cannot be deleted.
-  category    Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  category    Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   cartItems   CartItem[]
+  orderItems  OrderItem[]
 
   /// PostgreSQL does not index foreign keys automatically. This index serves the catalog filter
   /// (?type=... -> WHERE "categoryId" = $1) and the FK check when a category is deleted.
@@ -70,6 +71,7 @@ model User {
   createdAt     DateTime @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime @updatedAt @db.Timestamptz(3)
   cart          Cart?
+  orders        Order[]
 
   @@map("user")
 }
@@ -98,5 +100,60 @@ model CartItem {
   /// The unique index (cartId, productId) also serves lookups by cartId - no separate cartId index.
   @@unique([cartId, productId])
   /// FK index for the reverse side (cascade when a product is deleted).
+  @@index([productId])
+}
+
+// ---------------------------------------------------------------------------
+// Extension "order history" (Lab 08). Orders are history: they keep a full snapshot of what was
+// bought and never depend on the current product price or even on the product still existing.
+// ---------------------------------------------------------------------------
+
+/// Explicit lifecycle of an order (stored as a PostgreSQL enum).
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model Order {
+  id          Int         @id @default(autoincrement())
+  /// Human-readable unique number, e.g. ZAM-2026-000001 - CHECK "order_number_format".
+  number      String      @unique @db.VarChar(20)
+  userId      String
+  /// Restrict: a user with order history cannot be deleted by accident.
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  status      OrderStatus @default(PENDING)
+  /// Sum of the line totals in grosze. BIGINT: sums of int4 prices x quantities exceed int4.
+  totalGrosze BigInt
+  placedAt    DateTime    @db.Timestamptz(3)
+  items       OrderItem[]
+
+  /// "Order history of a user, newest first".
+  @@index([userId, placedAt(sort: Desc)])
+}
+
+/// One purchased product. productCode, productName and unitPrice are a SNAPSHOT from the moment
+/// of purchase; productId is only an optional link to the live product.
+model OrderItem {
+  id          Int      @id @default(autoincrement())
+  orderId     Int
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  /// SET NULL: deleting a product keeps the history line, only the link disappears.
+  productId   Int?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  productCode String   @db.VarChar(10)
+  productName String   @db.Text
+  /// Unit price in grosze at the time of purchase - CHECK "order_item_unit_price_nonnegative".
+  unitPrice   Int
+  /// CHECK "order_item_quantity_positive".
+  quantity    Int
+  /// unitPrice x quantity in grosze (BIGINT) - CHECK "order_item_line_total_matches".
+  lineTotal   BigInt
+
+  /// A product appears once per order; the index also serves "items of an order".
+  @@unique([orderId, productCode])
+  /// FK index: SET NULL on product deletion and "orders containing product X".
   @@index([productId])
 }

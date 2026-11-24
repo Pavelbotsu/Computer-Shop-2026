@@ -1,0 +1,4 @@
+# Prisma stores a checksum of every applied migration.sql. With core.autocrlf=true Git would
+# check migrations out with CRLF on Windows, the checksum would change and `prisma migrate dev`
+# would report an applied migration as modified. Keep migration files byte-identical (LF).
+prisma/migrations/** text eol=lf

@@ -10,5 +10,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.{ts,tsx}"],
+    // Unit tests only - no database needed. Integration tests: `npm run test:integration`.
+    exclude: ["tests/integration/**", "node_modules/**"],
   },
 });

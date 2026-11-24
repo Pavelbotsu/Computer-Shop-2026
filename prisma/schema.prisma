@@ -11,3 +11,44 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// Constraints that Prisma cannot express (CHECK, COLLATE "C") live in the SQL of
+// prisma/migrations/*_catalog/migration.sql - the migration history is the source of truth.
+
+/// Product category with a stable code used in URLs and filters (?type=gpu).
+model Category {
+  id       Int       @id @default(autoincrement())
+  /// cpu | gpu | ram | disk - enforced by CHECK "category_code_known".
+  code     String    @unique @db.VarChar(16)
+  name     String    @db.Text
+  products Product[]
+}
+
+model Product {
+  /// Explicit ids imported from data/products.json (1..2147483647) - existing URLs stay valid.
+  /// No autoincrement: the catalog does not create products yet. CHECK "product_id_positive".
+  id          Int      @id
+  /// 10 uppercase ASCII letters or digits - CHECK "product_code_format".
+  code        String   @unique @db.VarChar(10)
+  /// Original name for display. CHECK "product_name_not_blank".
+  name        String   @db.Text
+  /// nameSortKey(name) from lib/products/query.ts, column collation "C" (byte order of UTF-8).
+  /// Repository detail - never exposed to views.
+  nameSortKey String   @db.Text
+  description String   @db.Text
+  /// Integer grosze, 0..2147483647 (int4) - CHECK "product_price_nonnegative".
+  price       Int
+  /// Units in stock, 0..2147483647 (int4) - CHECK "product_amount_nonnegative".
+  amount      Int
+  /// Source date in UTC with millisecond precision; the "newest" sort uses it.
+  date        DateTime @db.Timestamptz(3)
+  /// Local URL of a file in public/, e.g. /images/products/cpu.webp.
+  image       String   @db.Text
+  categoryId  Int
+  /// Restrict: a category that still has products cannot be deleted.
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  /// PostgreSQL does not index foreign keys automatically. This index serves the catalog filter
+  /// (?type=... -> WHERE "categoryId" = $1) and the FK check when a category is deleted.
+  @@index([categoryId])
+}

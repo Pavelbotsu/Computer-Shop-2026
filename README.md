@@ -288,7 +288,8 @@ a ścieżkę czyta z routera (`usePathname`). Dane produktów zostają na serwer
 
 - Cel: panel trzech polecanych produktów obok katalogu i szczegółów, renderowany niezależnie od strony.
 - `app/product-list/@featured/page.tsx` (dla `/product-list`) i `@featured/default.tsx` (dla
-  `/product-list/[id]` i podstron) renderują `FeaturedPanel` — komponent serwerowy czytający to samo repozytorium.
+  `/product-list/[id]` i podstron) renderują `FeaturedPanel` — komponent serwerowy czytający to samo repozytorium;
+  każda pozycja ma miniaturę (`Image` 56×56, `alt` z `productImageAlt`) obok nazwy, kategorii i ceny.
   `app/product-list/layout.tsx` dostaje slot jako prop `featured` i układa go w kolumnie obok `children`
   (na ekranie < 52rem pod treścią). `@featured/error.tsx` — awaria panelu nie zabiera katalogu.
 - Reguła wyboru (`lib/products/featured.ts`): `getProducts({ stock: "available", sort: "newest" })` i pierwsze 3 —

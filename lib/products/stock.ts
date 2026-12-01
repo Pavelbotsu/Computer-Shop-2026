@@ -46,3 +46,26 @@ export async function setProductAmount(
     return { id, before: current.amount, after: amount };
   });
 }
+
+/**
+ * Atomic stock reservation (Lab 08, concurrent-write extension):
+ *
+ *   UPDATE "Product" SET "amount" = "amount" - $q WHERE "id" = $id AND "amount" >= $q
+ *
+ * The condition and the decrement are ONE statement. Under READ COMMITTED a concurrent UPDATE of
+ * the same row waits for the row lock and then re-evaluates the WHERE clause against the committed
+ * row, so when the last unit is gone it matches nothing. No read-then-write window, no retry loop
+ * and no stricter isolation level needed. Returns true when the units were reserved, false when
+ * the stock was insufficient (or the product does not exist).
+ */
+export async function reserveStock(prisma: PrismaClient, productId: number, quantity: number): Promise<boolean> {
+  if (!isProductId(productId)) throw new StockUpdateError(`Invalid product id ${productId}.`);
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > INT32_MAX) {
+    throw new StockUpdateError(`Quantity must be a positive integer, got ${quantity}.`);
+  }
+  const { count } = await prisma.product.updateMany({
+    where: { id: productId, amount: { gte: quantity } },
+    data: { amount: { decrement: quantity } },
+  });
+  return count === 1;
+}

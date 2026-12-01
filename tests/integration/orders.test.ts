@@ -97,19 +97,16 @@ describe("order constraints (validator bypassed)", () => {
     ["negative unit price", { unitPrice: -1, lineTotal: -1n }, "order_item_unit_price_nonnegative"],
     ["line total that does not match", { lineTotal: 1n }, "order_item_line_total_matches"],
   ] as const)("rejects %s", async (_label, overrides, constraint) => {
-    const rejection = await databaseRejection(
-      prisma.orderItem.create({
-        data: {
-          orderId: await orderId(),
-          productCode: "ZZZZZZZZZ9",
-          productName: "Test",
-          unitPrice: 100,
-          quantity: 1,
-          lineTotal: 100n,
-          ...overrides,
-        },
-      }),
-    );
+    // A valid line; each case overrides exactly the fields it breaks.
+    const validLine = {
+      orderId: await orderId(),
+      productCode: "ZZZZZZZZZ9",
+      productName: "Test",
+      unitPrice: 100,
+      quantity: 1,
+      lineTotal: 100n,
+    };
+    const rejection = await databaseRejection(prisma.orderItem.create({ data: { ...validLine, ...overrides } }));
     expect(rejection.sqlState).toBe("23514");
     expect(rejection.message).toContain(constraint);
   });

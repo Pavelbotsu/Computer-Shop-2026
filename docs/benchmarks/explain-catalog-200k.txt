@@ -1,0 +1,161 @@
+Rebuilding computer_shop_bench_test from migrations and generating 200000 products...
+
+SQL sent by the repository (name sort):
+SELECT "public"."Product"."id", "public"."Product"."code", "public"."Product"."name", "public"."Product"."nameSortKey", "public"."Product"."description", "public"."Product"."price", "public"."Product"."amount", "public"."Product"."date", "public"."Product"."image", "public"."Product"."categoryId" FROM "public"."Product" WHERE ("public"."Product"."categoryId" = $1 AND "public"."Product"."amount" > $2) ORDER BY "public"."Product"."nameSortKey" ASC, "public"."Product"."id" ASC OFFSET $3
+params: [2,0,"0"]
+
+=== BEFORE: only the FK index Product_categoryId_idx ===
+
+--- type=gpu&stock=available&sort=name (whole category)
+    rows 39980, median 159.74 ms over 5 runs, buffers hit 5071 read 0
+    | Gather Merge  (cost=8020.62..11892.12 rows=33182 width=167) (actual time=107.527..160.358 rows=39980 loops=1)
+    |   Workers Planned: 2
+    |   Workers Launched: 2
+    |   Buffers: shared hit=5071, temp read=649 written=650
+    |   ->  Sort  (cost=7020.59..7062.07 rows=16591 width=167) (actual time=50.779..55.632 rows=13327 loops=3)
+    |         Sort Key: "nameSortKey" COLLATE "C", id
+    |         Sort Method: external merge  Disk: 5192kB
+    |         Buffers: shared hit=5071, temp read=649 written=650
+    |         Worker 0:  Sort Method: quicksort  Memory: 1420kB
+    |         Worker 1:  Sort Method: quicksort  Memory: 1120kB
+    |         ->  Parallel Bitmap Heap Scan on "Product"  (cost=547.05..5857.72 rows=16591 width=167) (actual time=2.815..17.838 rows=13327 loops=3)
+    |               Recheck Cond: ("categoryId" = 2)
+    |               Filter: (amount > 0)
+    |               Rows Removed by Filter: 3340
+    |               Heap Blocks: exact=3559
+    |               Buffers: shared hit=5041
+    |               ->  Bitmap Index Scan on "Product_categoryId_idx"  (cost=0.00..537.10 rows=49707 width=0) (actual time=6.246..6.247 rows=50000 loops=1)
+    |                     Index Cond: ("categoryId" = 2)
+    |                     Buffers: shared hit=41
+    | Planning Time: 0.143 ms
+    | Execution Time: 169.868 ms
+
+--- type=gpu&stock=available&sort=newest (whole category)
+    rows 39980, median 145.29 ms over 5 runs, buffers hit 5071 read 0
+    | Gather Merge  (cost=8020.62..11892.12 rows=33182 width=167) (actual time=80.036..121.844 rows=39980 loops=1)
+    |   Workers Planned: 2
+    |   Workers Launched: 2
+    |   Buffers: shared hit=5071, temp read=820 written=821
+    |   ->  Sort  (cost=7020.59..7062.07 rows=16591 width=167) (actual time=30.148..34.601 rows=13327 loops=3)
+    |         Sort Key: date DESC, id
+    |         Sort Method: external merge  Disk: 6560kB
+    |         Buffers: shared hit=5071, temp read=820 written=821
+    |         Worker 0:  Sort Method: quicksort  Memory: 413kB
+    |         Worker 1:  Sort Method: quicksort  Memory: 428kB
+    |         ->  Parallel Bitmap Heap Scan on "Product"  (cost=547.05..5857.72 rows=16591 width=167) (actual time=2.780..13.908 rows=13327 loops=3)
+    |               Recheck Cond: ("categoryId" = 2)
+    |               Filter: (amount > 0)
+    |               Rows Removed by Filter: 3340
+    |               Heap Blocks: exact=4506
+    |               Buffers: shared hit=5041
+    |               ->  Bitmap Index Scan on "Product_categoryId_idx"  (cost=0.00..537.10 rows=49707 width=0) (actual time=6.591..6.591 rows=50000 loops=1)
+    |                     Index Cond: ("categoryId" = 2)
+    |                     Buffers: shared hit=41
+    | Planning Time: 0.143 ms
+    | Execution Time: 132.308 ms
+
+--- same filter, sort=name, first page of 24
+    rows 24, median 80.74 ms over 5 runs, buffers hit 5071 read 0
+    | Limit  (cost=7321.05..7323.85 rows=24 width=167) (actual time=66.406..79.421 rows=24 loops=1)
+    |   Buffers: shared hit=5071
+    |   ->  Gather Merge  (cost=7321.05..11192.55 rows=33182 width=167) (actual time=66.402..79.410 rows=24 loops=1)
+    |         Workers Planned: 2
+    |         Workers Launched: 2
+    |         Buffers: shared hit=5071
+    |         ->  Sort  (cost=6321.02..6362.50 rows=16591 width=167) (actual time=20.455..20.459 rows=8 loops=3)
+    |               Sort Key: "nameSortKey" COLLATE "C", id
+    |               Sort Method: top-N heapsort  Memory: 35kB
+    |               Buffers: shared hit=5071
+    |               Worker 0:  Sort Method: quicksort  Memory: 25kB
+    |               Worker 1:  Sort Method: quicksort  Memory: 25kB
+    |               ->  Parallel Bitmap Heap Scan on "Product"  (cost=547.05..5857.72 rows=16591 width=167) (actual time=3.097..15.956 rows=13327 loops=3)
+    |                     Recheck Cond: ("categoryId" = 2)
+    |                     Filter: (amount > 0)
+    |                     Rows Removed by Filter: 3340
+    |                     Heap Blocks: exact=5000
+    |                     Buffers: shared hit=5041
+    |                     ->  Bitmap Index Scan on "Product_categoryId_idx"  (cost=0.00..537.10 rows=49707 width=0) (actual time=7.384..7.385 rows=50000 loops=1)
+    |                           Index Cond: ("categoryId" = 2)
+    |                           Buffers: shared hit=41
+    | Planning Time: 0.378 ms
+    | Execution Time: 79.715 ms
+
+  index sizes:
+    Product_categoryId_idx: 1424 kB
+    Product_code_key: 6792 kB
+    Product_pkey: 4840 kB
+
+=== AFTER: + (categoryId, nameSortKey, id) and (categoryId, date DESC, id) ===
+
+--- type=gpu&stock=available&sort=name (whole category)
+    rows 39980, median 172.49 ms over 5 runs, buffers hit 5352 read 0
+    | Gather Merge  (cost=8353.25..12287.52 rows=33720 width=167) (actual time=101.609..158.740 rows=39980 loops=1)
+    |   Workers Planned: 2
+    |   Workers Launched: 2
+    |   Buffers: shared hit=5352, temp read=585 written=586
+    |   ->  Sort  (cost=7353.22..7395.37 rows=16860 width=167) (actual time=50.254..54.923 rows=13327 loops=3)
+    |         Sort Key: "nameSortKey" COLLATE "C", id
+    |         Sort Method: external merge  Disk: 4680kB
+    |         Buffers: shared hit=5352, temp read=585 written=586
+    |         Worker 0:  Sort Method: quicksort  Memory: 1656kB
+    |         Worker 1:  Sort Method: quicksort  Memory: 1411kB
+    |         ->  Parallel Bitmap Heap Scan on "Product"  (cost=575.21..6169.54 rows=16860 width=167) (actual time=2.832..19.823 rows=13327 loops=3)
+    |               Recheck Cond: ("categoryId" = 2)
+    |               Filter: (amount > 0)
+    |               Rows Removed by Filter: 3340
+    |               Heap Blocks: exact=3407
+    |               Buffers: shared hit=5322
+    |               ->  Bitmap Index Scan on "Product_categoryId_idx"  (cost=0.00..565.09 rows=50773 width=0) (actual time=6.208..6.209 rows=55000 loops=1)
+    |                     Index Cond: ("categoryId" = 2)
+    |                     Buffers: shared hit=45
+    | Planning Time: 0.414 ms
+    | Execution Time: 168.430 ms
+
+--- type=gpu&stock=available&sort=newest (whole category)
+    rows 39980, median 149.10 ms over 5 runs, buffers hit 5352 read 0
+    | Gather Merge  (cost=8353.25..12287.52 rows=33720 width=167) (actual time=108.792..151.241 rows=39980 loops=1)
+    |   Workers Planned: 2
+    |   Workers Launched: 2
+    |   Buffers: shared hit=5352, temp read=856 written=857
+    |   ->  Sort  (cost=7353.22..7395.37 rows=16860 width=167) (actual time=39.520..44.681 rows=13327 loops=3)
+    |         Sort Key: date DESC, id
+    |         Sort Method: external merge  Disk: 6848kB
+    |         Buffers: shared hit=5352, temp read=856 written=857
+    |         Worker 0:  Sort Method: quicksort  Memory: 210kB
+    |         Worker 1:  Sort Method: quicksort  Memory: 311kB
+    |         ->  Parallel Bitmap Heap Scan on "Product"  (cost=575.21..6169.54 rows=16860 width=167) (actual time=3.566..17.800 rows=13327 loops=3)
+    |               Recheck Cond: ("categoryId" = 2)
+    |               Filter: (amount > 0)
+    |               Rows Removed by Filter: 3340
+    |               Heap Blocks: exact=4885
+    |               Buffers: shared hit=5322
+    |               ->  Bitmap Index Scan on "Product_categoryId_idx"  (cost=0.00..565.09 rows=50773 width=0) (actual time=7.938..7.939 rows=55000 loops=1)
+    |                     Index Cond: ("categoryId" = 2)
+    |                     Buffers: shared hit=45
+    | Planning Time: 0.170 ms
+    | Execution Time: 162.735 ms
+
+--- same filter, sort=name, first page of 24
+    rows 24, median 0.18 ms over 5 runs, buffers hit 30 read 0
+    | Limit  (cost=0.42..14.29 rows=24 width=167) (actual time=0.037..0.100 rows=24 loops=1)
+    |   Buffers: shared hit=30
+    |   ->  Index Scan using bench_category_name on "Product"  (cost=0.42..23377.40 rows=40465 width=167) (actual time=0.035..0.094 rows=24 loops=1)
+    |         Index Cond: ("categoryId" = 2)
+    |         Filter: (amount > 0)
+    |         Rows Removed by Filter: 3
+    |         Buffers: shared hit=30
+    | Planning Time: 0.161 ms
+    | Execution Time: 0.126 ms
+
+  index sizes:
+    Product_categoryId_idx: 1520 kB
+    Product_code_key: 6792 kB
+    Product_pkey: 4840 kB
+    bench_category_date: 9384 kB
+    bench_category_name: 16 MB
+
+=== SUMMARY ===
+  type=gpu&stock=available&sort=name (whole category): 159.74 ms -> 172.49 ms
+  type=gpu&stock=available&sort=newest (whole category): 145.29 ms -> 149.10 ms
+  same filter, sort=name, first page of 24: 80.74 ms -> 0.18 ms
+  INSERT 20000 rows (rolled back): 796 ms -> 1060 ms

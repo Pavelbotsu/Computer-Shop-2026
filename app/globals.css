@@ -1,0 +1,433 @@
+/* Tailwind CSS 4 (Lab 07 extension): preflight + utilities, CSS-first configuration. */
+@import "tailwindcss";
+
+/* Project colours exposed to Tailwind utilities, e.g. bg-surface, text-muted, border-border. */
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-ok: var(--ok);
+  --color-danger: var(--danger);
+}
+
+/* Preflight removes default spacing and list markers; restore readable defaults for content. */
+@layer base {
+  p,
+  ul,
+  ol,
+  dl {
+    margin-block: 1em;
+  }
+
+  ul,
+  ol {
+    padding-inline-start: 1.5rem;
+  }
+
+  ul {
+    list-style: disc;
+  }
+
+  ol {
+    list-style: decimal;
+  }
+
+  h2 {
+    margin-block: 1.25em 0.5em;
+    font-weight: 700;
+  }
+
+  h1 {
+    font-weight: 800;
+  }
+}
+
+/* Existing project styles (Lab 06–07). In a cascade layer, so Tailwind utilities can override them. */
+@layer components {
+  :root {
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --text: #1b1f2a;
+    --muted: #4c5466;
+    --border: #c9cfdc;
+    --accent: #1f4e8c;
+    --accent-text: #ffffff;
+    --accent-soft: #dbe6f6;
+    --ok: #17663f;
+    --danger: #a3261c;
+    --focus: #c25e00;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  a {
+    color: var(--accent);
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    line-height: 1.2;
+    margin: 0 0 1rem;
+  }
+
+  h2 {
+    font-size: 1.3rem;
+  }
+
+  /* Visible keyboard focus everywhere */
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: 2px solid var(--accent);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--accent);
+    padding: 0.45rem 1rem;
+  }
+
+  button:hover {
+    background: var(--accent-soft);
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    padding: 0.5rem 1rem;
+    background: var(--accent);
+    color: var(--accent-text);
+    border-radius: 0 0 6px 6px;
+    z-index: 10;
+  }
+
+  .skip-link:focus {
+    top: 0;
+  }
+
+  .page {
+    width: min(100% - 2rem, 64rem);
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  main {
+    flex: 1;
+    padding: 1rem 0 2rem;
+  }
+
+  /* Header and navigation */
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem 2rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .site-logo {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+  }
+
+  .site-logo a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nav-list a {
+    display: inline-block;
+    padding: 0.45rem 0.8rem;
+    border-radius: 6px;
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .nav-list a:hover {
+    background: var(--accent-soft);
+  }
+
+  .nav-list a.active {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+
+  /* Inside the section (e.g. a product page): still highlighted, plus an underline cue */
+  .nav-list a.active.section {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .breadcrumbs a[aria-current="page"] {
+    color: var(--text);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  /* Footer */
+  .site-footer {
+    padding: 1.25rem 0 2rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .site-footer p {
+    margin: 0.25rem 0;
+  }
+
+  /* Generic content blocks */
+  .content {
+    max-width: 46rem;
+  }
+
+  .lead {
+    font-size: 1.1rem;
+    color: var(--muted);
+  }
+
+  .button-link {
+    display: inline-block;
+    padding: 0.7rem 1.4rem;
+    border-radius: 6px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .button-link:hover {
+    background: #173c6c;
+  }
+
+  .notice {
+    padding: 1rem 1.25rem;
+    border-left: 5px solid var(--accent);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+
+  .notice.error {
+    border-left-color: var(--danger);
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  /* Catalog section layout */
+  .breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+  }
+
+  .breadcrumbs li + li::before {
+    content: "›";
+    margin-right: 0.5rem;
+    color: var(--muted);
+  }
+
+  .catalog-note {
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  /* Catalog columns: main content + @featured panel */
+  .catalog-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .featured {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--accent);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+
+  .featured h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .featured-rule {
+    margin: 0.25rem 0 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .featured-list {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  .featured-list li span {
+    display: block;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 52rem) {
+    .catalog-columns {
+      grid-template-columns: 1fr;
+    }
+
+    /* On small screens the panel follows the main content */
+    .catalog-aside {
+      order: 1;
+    }
+  }
+
+  /* Image link, modal and full image page */
+  .image-link {
+    position: relative;
+    display: block;
+    border-radius: 8px;
+  }
+
+  .image-link-hint {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .image-large {
+    display: block;
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+  }
+
+  .image-modal {
+    width: min(100% - 2rem, 42rem);
+    max-height: calc(100vh - 2rem);
+    /* Tailwind preflight sets margin: 0 on every element; <dialog> is centred by margin: auto. */
+    margin: auto;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .image-modal::backdrop {
+    background: rgb(15 20 35 / 0.7);
+  }
+
+  .image-modal-body {
+    padding: 1rem;
+  }
+
+  .image-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .image-modal-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 40rem) {
+    .site-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+
+  /* /catalog section (catch-all extension) */
+  .category-list,
+  .category-products {
+    display: grid;
+    gap: 0.5rem;
+    padding-left: 1.25rem;
+  }
+}
+
+/* Lab 09: user menu and cart controls */
+@layer components {
+  .user-menu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  .add-to-cart {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}

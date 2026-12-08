@@ -1,6 +1,12 @@
-# Lab 10: quality gate. Every push and every PR to main runs lint, unit tests, integration tests on a
-# fresh PostgreSQL 17 (a CI-only database that is created and thrown away with the job) and the build.
-# Next.js 16 does not lint during `next build`, so lint is a separate step.
+# Lab 10: quality gate + gated releases.
+#
+#   every push / PR to main:  checks (lint, unit, integration on a fresh PostgreSQL 17, build) + e2e
+#   push to main:             deploy-production - ONLY after checks and e2e succeeded
+#   push to staging:          deploy-staging    - ONLY after checks and e2e succeeded
+#
+# Vercel's own Git auto-deploys are disabled (vercel.json git.deploymentEnabled=false), so these jobs
+# are the only way code reaches Vercel: a failing test stops the release. Database migrations are NOT
+# run here - they are a separate operator step (npm run remote:db) done before the merge.
 name: CI
 
 on:
@@ -15,24 +21,24 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  # CI-only values: the database lives in the job's service container, the auth values only have
-  # to pass validation - no real secret and no production resource is reachable from these jobs.
-  DATABASE_URL: postgresql://shop:ci-only-password@localhost:5432/computer_shop
-  TEST_DATABASE_URL: postgresql://shop:ci-only-password@localhost:5432/computer_shop_test
-  BETTER_AUTH_SECRET: ci-only-not-a-secret-Xq7Lm2Rv9Pz4Wk8Ns1Bd6Hf3J
-  BETTER_AUTH_URL: http://localhost:3000
-  GITHUB_CLIENT_ID: ci-only-client-id
-  GITHUB_CLIENT_SECRET: ci-only-client-secret
-  NEXT_TELEMETRY_DISABLED: "1"
+  # Never cancel a run on main/staging half-way through a deployment.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/staging' }}
 
 jobs:
   checks:
     name: Lint, tests, build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      # CI-only values: the database lives in the job's service container, the auth values only
+      # have to pass validation - no real secret and no deployed resource is reachable from here.
+      DATABASE_URL: postgresql://shop:ci-only-password@localhost:5432/computer_shop
+      TEST_DATABASE_URL: postgresql://shop:ci-only-password@localhost:5432/computer_shop_test
+      BETTER_AUTH_SECRET: ci-only-not-a-secret-Xq7Lm2Rv9Pz4Wk8Ns1Bd6Hf3J
+      BETTER_AUTH_URL: http://localhost:3000
+      GITHUB_CLIENT_ID: ci-only-client-id
+      GITHUB_CLIENT_SECRET: ci-only-client-secret
+      NEXT_TELEMETRY_DISABLED: "1"
     services:
       postgres:
         image: postgres:17
@@ -62,6 +68,14 @@ jobs:
     name: Browser test of the cart
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://shop:ci-only-password@localhost:5432/computer_shop
+      TEST_DATABASE_URL: postgresql://shop:ci-only-password@localhost:5432/computer_shop_test
+      BETTER_AUTH_SECRET: ci-only-not-a-secret-Xq7Lm2Rv9Pz4Wk8Ns1Bd6Hf3J
+      BETTER_AUTH_URL: http://localhost:3000
+      GITHUB_CLIENT_ID: ci-only-client-id
+      GITHUB_CLIENT_SECRET: ci-only-client-secret
+      NEXT_TELEMETRY_DISABLED: "1"
     services:
       postgres:
         image: postgres:17
@@ -90,3 +104,82 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  deploy-production:
+    name: Deploy production
+    needs: [checks, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://${{ vars.PRODUCTION_HOST }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      PRODUCTION_HOST: ${{ vars.PRODUCTION_HOST }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global vercel@68.7.0
+      # Production variables come from Vercel (they never pass through this repository).
+      - run: vercel pull --yes --environment=production
+      - run: vercel build --prod
+      - id: deploy
+        run: echo "url=$(vercel deploy --prebuilt --prod)" >> "$GITHUB_OUTPUT"
+      - name: Smoke test of the stable domain at this commit
+        run: node scripts/smoke.mjs "https://$PRODUCTION_HOST" "$GITHUB_SHA"
+      - name: Summary
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          {
+            echo "### Production release"
+            echo "- commit: \`$GITHUB_SHA\`"
+            echo "- deployment: $DEPLOYMENT_URL"
+            echo "- domain: https://$PRODUCTION_HOST"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-staging:
+    name: Deploy staging
+    needs: [checks, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: https://${{ vars.STAGING_HOST }}
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      STAGING_HOST: ${{ vars.STAGING_HOST }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global vercel@68.7.0
+      # Preview variables = the staging database, staging OAuth App and staging secret.
+      - run: vercel pull --yes --environment=preview
+      - run: vercel build
+      - id: deploy
+        run: echo "url=$(vercel deploy --prebuilt)" >> "$GITHUB_OUTPUT"
+      - name: Point the stable staging domain at this deployment
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+        run: vercel alias set "$DEPLOYMENT_URL" "$STAGING_HOST"
+      - name: Smoke test of the staging domain at this commit
+        run: node scripts/smoke.mjs "https://$STAGING_HOST" "$GITHUB_SHA"

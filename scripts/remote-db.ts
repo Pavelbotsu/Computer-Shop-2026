@@ -14,6 +14,7 @@
 //   DATABASE_URL            pooled URL of the runtime role - the value configured in Vercel
 //   RUNTIME_DB_ROLE         runtime role name, e.g. shop_app
 //   RUNTIME_DB_PASSWORD     its password (openssl rand -base64 32)
+//   EXPECTED_PG_MAJOR       optional, default 17 - verify fails on any other server major version
 // The file is read into a separate object: the variables of this shell and the local .env are not
 // overwritten, and the migration URL is passed to Prisma as DATABASE_URL only for that child process.
 import { spawnSync } from "node:child_process";
@@ -94,7 +95,7 @@ async function grantRuntime(migrationUrl: string, role: string, password: string
   });
 }
 
-async function verify(migrationUrl: string, runtimeUrl: string | undefined): Promise<void> {
+async function verify(migrationUrl: string, runtimeUrl: string | undefined, expectedMajor: string): Promise<void> {
   const problems: string[] = [];
   await withClient(migrationUrl, async (client) => {
     const version = (await client.query<{ v: string }>("SELECT current_setting('server_version') AS v")).rows[0].v;
@@ -120,7 +121,7 @@ async function verify(migrationUrl: string, runtimeUrl: string | undefined): Pro
       if (!present) problems.push(name);
     }
     console.log(`rows: ${JSON.stringify(counts)}`);
-    if (!version.startsWith("17")) problems.push(`server version ${version} (expected 17)`);
+    if (version.split(".")[0] !== expectedMajor) problems.push(`server version ${version} (expected ${expectedMajor})`);
     if (EXPECTED_TABLES.some((t) => !tables.includes(t))) problems.push("missing tables");
     if (collation !== "C") problems.push(`collation ${collation}`);
   });
@@ -189,7 +190,8 @@ async function main(): Promise<void> {
       if (!vars.RUNTIME_DB_ROLE || !vars.RUNTIME_DB_PASSWORD) fail("RUNTIME_DB_ROLE and RUNTIME_DB_PASSWORD are required");
       return grantRuntime(migrationUrl, vars.RUNTIME_DB_ROLE, vars.RUNTIME_DB_PASSWORD);
     case "verify":
-      return verify(migrationUrl, vars.DATABASE_URL);
+      // The course pins PostgreSQL 17; a different major must be declared in the env file (EXPECTED_PG_MAJOR).
+      return verify(migrationUrl, vars.DATABASE_URL, vars.EXPECTED_PG_MAJOR ?? "17");
   }
 }
 

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:deploy": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
@@ -50,7 +51,7 @@
     "vitest": "^5.1.0"
   },
   "engines": {
-    "node": ">=24 <25"
+    "node": "24.x"
   },
   "type": "module"
 }

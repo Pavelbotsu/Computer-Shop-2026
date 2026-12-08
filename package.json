@@ -19,6 +19,7 @@
     "remote:db": "tsx scripts/remote-db.ts",
     "stock:set": "tsx scripts/set-stock.ts",
     "test:integration": "vitest run --config vitest.integration.config.mts",
+    "test:e2e": "playwright test",
     "bench:explain": "tsx scripts/explain-catalog.ts",
     "race:reserve": "tsx scripts/reserve-race.ts",
     "orders:attach": "tsx scripts/attach-demo-orders.ts"
@@ -37,6 +38,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^24.19.2",
     "@types/pg": "8.23.1",

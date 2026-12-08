@@ -1,4 +1,4 @@
-# Computer Shop 2026 — Lab 06–08
+# Computer Shop 2026 — Lab 06–09
 
 Autor: **Pavlo Botsula**, grupa **14K1 K01**
 Programowanie BackEnd, Katedra Informatyki Stosowanej M-7, Politechnika Krakowska
@@ -9,6 +9,9 @@ Lab 07 (gałąź `lab07`): strona szczegółów produktu z walidacją ID, katalo
 wyróżnienie aktywnej sekcji — opis w sekcji [Lab 07](#lab-07--trasy-dynamiczne-i-filtry).
 Lab 08 (gałąź `lab08`): PostgreSQL 17 + Prisma 7 zamiast pliku JSON — migracje z własnym SQL, powtarzalny seed,
 repozytorium na bazie, test trwałości, testy integracyjne — opis w sekcji [Lab 08](#lab-08--postgresql-i-prisma).
+Lab 09 (gałąź `lab09`): logowanie GitHub OAuth (Better Auth 1.7.7), sesje w PostgreSQL, własny koszyk z kontrolą
+właściciela po stronie serwera, checkout, historia zamówień, sesje na wielu urządzeniach i zapis współbieżny — opis
+w sekcji [Lab 09](#lab-09--uwierzytelnianie-i-własny-koszyk).
 
 Projekt `computer-shop-2026pb` utworzony poleceniem:
 
@@ -33,6 +36,7 @@ npx create-next-app@16.3.8 computer-shop-2026pb --ts --eslint --app --no-tailwin
 | pg / @types/pg | 8.23.1 / 8.23.1 (Lab 08) |
 | dotenv / tsx | 18.0.10 / 4.23.15 (Lab 08) |
 | Docker / Compose | 29.2.1 / v5.0.2 (Lab 08) |
+| better-auth / @better-auth/prisma-adapter / auth (CLI) | 1.7.7 / 1.7.14 / 1.7.7 (Lab 09, `--save-exact`) |
 | PostgreSQL | obraz `postgres:17` → 17.12, digest `sha256:87c8b42f423b45d5247e6aa8fdb2e7762fec164c68a50fe3eb07e7bfcaf4dbcf` (Lab 08) |
 
 Dokładne wersje zależności przypina `package-lock.json`. Bez React Compiler i bez Cache Components. Tailwind CSS
@@ -41,7 +45,7 @@ Dokładne wersje zależności przypina `package-lock.json`. Bez React Compiler i
 ## Uruchomienie
 
 ```bash
-cp .env.example .env                      # uzupełnij hasło (Lab 08)
+cp .env.example .env                      # uzupełnij hasło (Lab 08), sekret auth i dane OAuth App (Lab 09)
 docker compose up -d --wait               # PostgreSQL 17, czeka na healthcheck
 npm ci
 npx --no-install prisma generate          # klient Prisma do lib/generated/prisma (nie jest w repozytorium)
@@ -63,6 +67,7 @@ npm run generate:images   # odtwarza public/images/products/*.webp
 npm run stock:set -- <id> <amount>   # kontrolowana zmiana stanu jednego produktu (Lab 08)
 npm run bench:explain     # EXPLAIN (ANALYZE, BUFFERS) na 200 000 produktów (rozszerzenie Lab 08)
 npm run race:reserve      # dwie współbieżne próby kupna ostatniej sztuki (rozszerzenie Lab 08)
+npm run orders:attach -- <a|b> <email> [--detach]   # fixture zamówień → konto GitHub (rozszerzenie Lab 09)
 ```
 
 ## Trasy
@@ -72,8 +77,11 @@ npm run race:reserve      # dwie współbieżne próby kupna ostatniej sztuki (r
 | `/` | krótka informacja o projekcie i autorze | statyczne |
 | `/product-list` | katalog z filtrami `type`, `stock`, `sort` w adresie (Lab 07) | dynamiczne (`searchParams`) |
 | `/product-list/[id]` | szczegóły produktu; zły/nieznany ID → widok braku produktu (Lab 07) | dynamiczne |
-| `/basket` | „Koszyk nie został jeszcze zaimplementowany.” | statyczne |
-| `/order-history` | „Historia nie została jeszcze zaimplementowana.” | statyczne |
+| `/basket` | koszyk zalogowanego użytkownika; bez sesji — widok z przyciskiem logowania (Lab 09) | dynamiczne (sesja) |
+| `/order-history`, `/order-history/[number]` | własne zamówienia; cudzy i nieistniejący numer → ten sam 404 (Lab 09) | dynamiczne (sesja) |
+| `/login` | logowanie przez GitHub, komunikaty błędów OAuth (Lab 09) | dynamiczne |
+| `/account` | aktywne sesje (bez tokenów), wylogowanie urządzeń (Lab 09) | dynamiczne (sesja) |
+| `/api/auth/*` | handler Better Auth (`toNextJsHandler`) (Lab 09) | dynamiczne |
 | `/about` | informacja o sklepie i projekcie | statyczne |
 | `/api/products` | read-only API (rozszerzenie) | dynamiczne |
 | inny URL | `app/not-found.tsx` z linkami powrotu, HTTP 404 | — |
@@ -132,6 +140,402 @@ scripts/                                 generator danych i grafik, set-stock, e
 docs/benchmarks/                         pełny wynik EXPLAIN (rozszerzenie Lab 08)
 tests/                                   testy jednostkowe; tests/integration/ — testy na bazie (Lab 08)
 ```
+
+Lab 09 dodaje: `lib/auth.ts`, `lib/auth-env.ts`, `lib/auth-options.ts`, `lib/auth-client.ts`, `lib/session.ts`,
+`auth.ts` (tylko dla CLI), `lib/cart/*`, `lib/orders/{checkout,order-history,my-orders,order-status}.ts`,
+`lib/return-path.ts`, `components/auth/*`, `components/cart/*`, `app/{login,account}/`, `app/api/auth/[...all]/`,
+`scripts/attach-demo-orders.ts` — opis w sekcji Lab 09.
+
+## Lab 09 — uwierzytelnianie i własny koszyk
+
+Gałąź `lab09` utworzona z `lab08` (lokalny `main` nadal zawiera tylko pierwszy commit, a zdalne repozytorium nie jest
+dostępne — każda gałąź laboratorium zaczyna się od poprzedniej). Node 24 LTS, Next.js 16.3.8, Prisma 7.10.1 i
+PostgreSQL 17 bez zmian; ten sam moduł bazy (`lib/db.ts`, `PrismaPg`) obsługuje sklep i logowanie — nie ma drugiego
+klienta Prisma.
+
+### Wersje i instalacja
+
+```bash
+npm install --save-exact better-auth@1.7.7 @better-auth/prisma-adapter@1.7.14
+npm install --save-dev --save-exact auth@1.7.7
+npm ls better-auth @better-auth/prisma-adapter auth
+```
+
+- `better-auth` **1.7.7**, `@better-auth/prisma-adapter` **1.7.14**, CLI `auth` **1.7.7** (devDependency) — dokładne
+  wersje w `package.json`, lockfile zachowany. CLI uruchamiam wyłącznie lokalnie: `npx --no-install auth …`.
+- Bez Auth.js / NextAuth — żadnych jego modeli ani konfiguracji.
+
+### GitHub OAuth App i zmienne środowiskowe
+
+Rejestracja: GitHub → Settings → Developer settings → **OAuth Apps** → New OAuth App.
+
+| Pole | Wartość lokalna |
+| --- | --- |
+| Homepage URL | `http://localhost:3000` |
+| Authorization callback URL | `http://localhost:3000/api/auth/callback/github` |
+
+Przy zmianie portu lub `basePath` trzeba zmienić oba adresy (i `BETTER_AUTH_URL`). Adres wdrożenia — Lab 10.
+
+| Zmienna | Znaczenie / sprawdzenie w `lib/auth-env.ts` |
+| --- | --- |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32`; wymagane ≥ 32 znaki i ≥ 10 różnych znaków (odrzuca `aaaa…`) |
+| `BETTER_AUTH_URL` | origin `http(s)://…` bez ścieżki, lokalnie `http://localhost:3000` |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | dane OAuth App; używane dokładnie w `socialProviders.github` |
+| `DATABASE_URL` | baza z Lab 08 |
+
+- `readAuthEnv()` zbiera **wszystkie** problemy i rzuca `AuthEnvError` z listą nazw zmiennych (bez wartości) — brak
+  zmiennej nie jest maskowany przez `as string` ani `!`. Odrzuca też kopie z prefiksem `NEXT_PUBLIC_` (trafiłyby do
+  bundla przeglądarki).
+- `.env` jest w `.gitignore`; w repozytorium jest tylko `.env.example` z wartościami zastępczymi.
+- Zakresy: `disableDefaultScope: true`, `scope: ["read:user", "user:email"]` — profil i adres e-mail, **bez**
+  uprawnień do repozytoriów. Sprawdzone w produkcji: przekierowanie na `github.com/login/oauth/authorize` zawiera
+  `scope=read:user user:email`, `state` (losowy) i PKCE `code_challenge_method=S256`.
+- **OAuth App a GitHub App:** OAuth App dostaje e-mail przez zakres `user:email`. GitHub App nie używa zakresów —
+  potrzebuje osobnego uprawnienia konta „Email addresses: read-only”; bez niego Better Auth kończy logowanie błędem
+  `email_not_found` (strona `/login` pokazuje wtedy komunikat, aby sprawdzić typ aplikacji i zakres `user:email`).
+- Nie ustawiam `disableCSRFCheck` ani `disableOriginCheck`; ochrona `state`, sprawdzanie pochodzenia i bezpieczne
+  cookies biblioteki pozostają domyślne.
+
+### Konfiguracja Better Auth
+
+| Plik | Rola |
+| --- | --- |
+| `lib/auth-options.ts` | wspólne ustawienia: `appName`, `baseURL`, `basePath: "/api/auth"`, `secret`, GitHub, `session.cookieCache.enabled: false` |
+| `lib/auth.ts` | `import "server-only"`; `betterAuth({ ...sharedAuthOptions(readAuthEnv()), database: prismaAdapter(getDb(), { provider: "postgresql" }), plugins: [nextCookies()] })` |
+| `auth.ts` (katalog główny) | tylko dla CLI: `import "dotenv/config"`, te same ustawienia, **bez** adaptera aplikacji i `server-only` |
+| `app/api/auth/[...all]/route.ts` | `export const { GET, POST } = toNextJsHandler(auth)` |
+| `lib/auth-client.ts` | `createAuthClient()` z `better-auth/react` → `signIn`, `signOut`, `useSession` |
+| `lib/session.ts` | `getCurrentSession()` = `auth.api.getSession({ headers: await headers() })` przy każdym żądaniu; `getCurrentUser()` zwraca tylko `id`, `name`, `email`, `image` |
+
+- `nextCookies()` pozwala ustawiać cookies sesji z Server Actions.
+- `cookieCache` wyłączone: każdy odczyt sesji pyta bazę, więc unieważniona sesja przestaje działać od razu (test
+  niżej pokazuje, co dzieje się przy włączonym cache).
+- `SignInButton` wywołuje `signIn.social({ provider: "github", callbackURL, errorCallbackURL: "/login" })`;
+  `UserMenu` po `signOut()` wykonuje `router.refresh()`, więc nagłówek i chronione widoki odczytują sesję serwera
+  ponownie. Powrót po logowaniu przechodzi przez `safeReturnPath()` (`lib/return-path.ts`) — lista dozwolonych
+  ścieżek aplikacji, domyślnie `/basket`; `//evil.com`, `https://…`, `/\evil`, ścieżki spoza listy → `/basket`.
+  Better Auth dodatkowo odrzuca obcy `callbackURL` (sprawdzone: HTTP 403).
+
+### Modele auth i migracje
+
+```bash
+npx --no-install auth generate --config ./auth.ts --adapter prisma --output auth.prisma   # wynik pomocniczy
+# porównanie z prisma/schema.prisma i ręczne scalenie
+npx --no-install prisma validate
+npx --no-install prisma migrate dev --create-only --name auth_cart
+# przegląd SQL + dopisany blok kontrolny
+npx --no-install prisma migrate dev
+npx --no-install prisma generate
+```
+
+- `auth.prisma` jest w `.gitignore` (tylko do porównania). `auth migrate` nie jest używane — migracje stosuje Prisma.
+- `User` istniał od Lab 08 w formacie Better Auth (`id String`, tabela `"user"`) — jedna tabela użytkowników; dodane
+  relacje `sessions` i `accounts`. Nowe modele `Session` (`token @unique`), `Account` (+ `@@unique([providerId,
+  accountId])` — jedno konto GitHub = jeden użytkownik), `Verification`; daty `TIMESTAMPTZ(3)` jak w Lab 08.
+- `20261208115727_auth_cart`: tabele `session`, `account`, `verification`, indeksy, FK `ON DELETE CASCADE` do
+  użytkownika oraz zmiana `CartItem → Product` na **`ON DELETE RESTRICT`** (produkt w koszyku nie może zniknąć).
+  Koszyk i `CHECK (quantity BETWEEN 1 AND 99)` powstały w Lab 08 (`…_cart`) i nie są powtarzane — zastosowanych
+  migracji nie edytuję. Dopisany blok `DO $$ … RAISE EXCEPTION` przerywa migrację, jeśli `cart_item_quantity_range`
+  nie istnieje, zamiast cicho utworzyć słabszy schemat.
+- `20261208121602_checkout` (rozszerzenie): `Order.requestKey UUID` + `UNIQUE (userId, requestKey)` oraz sekwencja
+  `order_number_seq` (`START 1000`, `MAXVALUE 999999`, `NO CYCLE`). `migrate dev --create-only` odmówił pracy w
+  trybie nieinteraktywnym (ostrzeżenie o nowym indeksie unikalnym), więc SQL wygenerowałem przez `prisma migrate diff
+  --from-config-datasource --to-schema prisma/schema.prisma --script` do nowego katalogu migracji, przejrzałem i
+  zastosowałem `migrate dev`. Bez `migrate reset`.
+- Seed katalogu nie usuwa użytkowników ani sesji (`upsert` po kluczach). Konta OAuth i sesje tworzy wyłącznie
+  biblioteka; seed nie zawiera tokenów.
+
+### Kontrakt operacji koszyka
+
+Żadna operacja dostępna z przeglądarki nie przyjmuje ID właściciela, ceny ani sumy. Każda zwraca kontrolowany
+`CartResult` (`ok` albo `code` + komunikat + opcjonalnie `field`), a awaria bazy to `SERVER_ERROR`, nigdy sukces.
+
+| Operacja | Rezultat | Kody odmowy |
+| --- | --- | --- |
+| `getMyCart()` | koszyk właściciela z sesji; brak wiersza `Cart` → pusty widok, suma 0n; bez sesji → `null` (widok logowania); błąd bazy → wyjątek → `app/basket/error.tsx` | — |
+| `addProduct(productId)` | +1 sztuka; koszyk tworzony przy pierwszym zapisie; istniejąca pozycja zwiększa ilość, bez duplikatu | `UNAUTHENTICATED`, `INVALID_INPUT`, `PRODUCT_NOT_FOUND`, `UNAVAILABLE`, `QUANTITY_LIMIT`, `INSUFFICIENT_STOCK` |
+| `setQuantity(itemId, quantity)` | ilość ustawiona **tylko we własnej** pozycji | `UNAUTHENTICATED`, `INVALID_INPUT` (z `field`), `NOT_FOUND`, `INSUFFICIENT_STOCK` (+ `available`) |
+| `removeItem(itemId)` | usunięta **tylko własna** pozycja, suma przeliczona | `UNAUTHENTICATED`, `INVALID_INPUT`, `NOT_FOUND` |
+| `checkout(requestKey)` (rozszerzenie) | zamówienie ze snapshotem, zmniejszony stan, pusty koszyk | jak wyżej + braki stanu |
+
+Server Actions (`lib/cart/actions.ts`, osobny moduł `"use server"`): `addToCartAction`, `setQuantityAction`,
+`removeItemAction`, `checkoutAction`. Każda czyta z `FormData` tylko swoje pola (zamknięty kontrakt — nic nie trafia do
+ORM w całości), po sukcesie wywołuje `revalidatePath("/basket")`. `checkoutAction` wywołuje `redirect()` **poza**
+`try/catch` (redirect działa przez wyjątek `NEXT_REDIRECT`).
+
+**Polityka ilości.**
+
+- ID produktu: liczba całkowita z zakresu Lab 06 (1…2147483647); ID pozycji: `CartItem.id` to `SERIAL` → 1…2147483647.
+  Ilość: `Number.isSafeInteger`, 1…99. Tekst musi być w całości liczbą: `"1.5"`, `"1e3"`, `" 5"`, `"5abc"` są
+  odrzucane.
+- `0` → błąd „co najmniej 1. Aby usunąć pozycję, użyj „Usuń”” — usuwanie jest osobną operacją. Wartość ujemna
+  i większa niż 99 → błąd.
+- Ilość nie może przekroczyć **aktualnego** stanu w chwili zapisu; produktu z `amount = 0` nie można dodać.
+- Koszyk **nie rezerwuje** towaru i nie zmienia `Product.amount`. Gdy stan spadnie poniżej ilości w koszyku, pozycja
+  dostaje `problem: "EXCEEDS_STOCK"` lub `"UNAVAILABLE"`; widok pokazuje ostrzeżenie i dostępną liczbę, checkout jest
+  zablokowany, a użytkownik może zmniejszyć ilość (do ≤ stanu) albo usunąć pozycję.
+- Ceny i sumy liczone na serwerze z bieżących danych produktu, w groszach. `lineTotal` i `totalGrosze` są typu
+  `bigint`: już jedna pozycja (99 × maksymalna cena `INTEGER`) przekracza zakres `INTEGER`, a suma wielu pozycji
+  mogłaby wyjść poza `Number.MAX_SAFE_INTEGER` — `bigint` jest dokładny zawsze. Złote formatuje dopiero UI.
+
+**Atomowość `addProduct`.** Jedno polecenie SQL:
+
+```sql
+INSERT INTO "CartItem" ("cartId", "productId", "quantity")
+SELECT $cartId, p."id", 1 FROM "Product" p WHERE p."id" = $productId AND p."amount" >= 1
+ON CONFLICT ("cartId", "productId") DO UPDATE
+  SET "quantity" = "CartItem"."quantity" + 1
+  WHERE "CartItem"."quantity" < 99
+    AND "CartItem"."quantity" + 1 <= (SELECT p2."amount" FROM "Product" p2 WHERE p2."id" = "CartItem"."productId")
+RETURNING "id", "quantity"
+```
+
+Konflikt na unikalnej parze `(cartId, productId)` zamienia wstawienie w warunkową aktualizację na zablokowanym wierszu;
+brak `RETURNING` = odmowa (powód ustalany osobnym odczytem tylko do komunikatu). Koszyk tworzy `upsert` po `userId`
+z ponowieniem przy `P2002` (dwa pierwsze równoległe dodania). `setQuantity` i `removeItem` to `updateMany`/`deleteMany`
+z warunkiem `{ id, cart: { userId } }` (i `product.amount >= quantity`) — **właściciel jest sprawdzany w tym samym
+poleceniu SQL co zapis**, bez wzorca „sprawdź, potem zmień”. 0 zmienionych wierszy → `NOT_FOUND`, identyczne dla
+cudzej i nieistniejącej pozycji.
+
+### Gdzie ustalany jest właściciel
+
+- **`lib/cart/protected-cart.ts`** — `createProtectedCart({ db, getSessionUserId })`, funkcja `asOwner()` (linie 40–43):
+  pobiera `userId` z `getSessionUserId()` **przy każdym wywołaniu operacji** i dopiero wtedy przekazuje go do funkcji
+  danych; brak sesji → `UNAUTHENTICATED` bez zapytania o dane. `sessionUserIdFromHeaders(auth, headers)` zwraca
+  `session.user.id` z `auth.api.getSession` (weryfikacja podpisu cookie i wiersza w tabeli `session`).
+- **`lib/cart/my-cart.ts`** — instancja aplikacji: `getSessionUserId: async () => sessionUserIdFromHeaders(auth, await
+  headers())` — nagłówki **bieżącego** żądania, nic na poziomie modułu ani w zmiennej globalnej.
+- `lib/orders/my-orders.ts` — to samo dla historii zamówień.
+- `lib/cart/cart-service.ts` (`server-only`) przyjmuje `userId` jako parametr, ale nie jest dostępny z przeglądarki:
+  importują go tylko warstwa chroniona i testy.
+- Bez `proxy.ts`: przekierowanie nie byłoby kontrolą — kontrola jest w każdej funkcji odczytu i zapisu. Brak operacji
+  typu `getAllUsersWithCarts()` czy `transferCart()`.
+- Do klienta trafiają tylko pola widoku: `CartView` (bez `userId`, `cartId`), `getCurrentUser()` (`id`, `name`, `email`,
+  `image`), lista sesji w `/account` bez tokenów i ID sesji. Strony z danymi użytkownika czytają sesję (`headers()`),
+  więc są dynamiczne — nic nie jest buforowane pod wspólnym kluczem.
+
+### Interfejs
+
+- Nagłówek: `UserMenu` — przycisk logowania przez GitHub albo dane zalogowanego użytkownika z awatarem (`next/image`,
+  `avatars.githubusercontent.com`), „Konto” i „Wyloguj”.
+- `/basket`: bez sesji — „Koszyk jest dostępny po zalogowaniu…” z przyciskiem (powrót na `/basket`); pusty stan; lista
+  pozycji z obrazem, nazwą, ceną jednostkową, polem ilości, wartością i „Usuń”; suma; ostrzeżenia o stanie.
+- „Dodaj do koszyka” na karcie produktu i w szczegółach (`useActionState`, `useFormStatus`: przycisk „Dodawanie…”,
+  komunikat w `role="status"`).
+- Błędna ilość: komunikat pod polem, `aria-invalid` i `aria-describedby`; podczas zapisu przyciski są wyłączone.
+- Awaria bazy: `app/basket/error.tsx` i `app/order-history/error.tsx` — „Nie udało się wczytać…”, nigdy „pusty koszyk”.
+
+### Testy
+
+Testowa sesja: `tests/integration/test-auth.ts` tworzy osobną instancję Better Auth z pluginem `testUtils` na bazie
+`*_test` i daje **prawdziwe podpisane cookie** sesji zapisanej w bazie (`signedInHeaders`). Warstwa chroniona dostaje je
+tak jak w aplikacji — przez `sessionUserIdFromHeaders(auth, headers)`. Plugin nie jest częścią aplikacji:
+`tests/return-path.test.ts` sprawdza, że żaden plik poza `tests/` nie importuje `testUtils`, a konfiguracja aplikacji
+nie zawiera pluginów testowych.
+
+| Plik | Co sprawdza |
+| --- | --- |
+| `auth-env.test.ts` | wszystkie brakujące zmienne naraz, same spacje = brak, krótki lub mało zróżnicowany sekret, URL nie-origin, kopie `NEXT_PUBLIC_` |
+| `cart-input.test.ts` | ilości i ID: 0, -1, 100, 1.5, „01”, „5abc”, „”, `null`, `[5]`, `{ id: 5 }`, 2147483648; zakres `SERIAL` dla `itemId` |
+| `return-path.test.ts` | dozwolone ścieżki i odrzucane adresy zewnętrzne; żaden moduł aplikacji nie importuje `testUtils`; konfiguracja runtime zachowuje ochronę CSRF/origin i wyłączony cache sesji |
+| `cart-service.test.ts` (35) | pusty koszyk = 0; tworzenie przy pierwszym zapisie; ceny z serwera; `bigint`; limit stanu i 99; brak rezerwacji; **równoległe `addProduct`**: +2, dwa pierwsze dodania → 1 koszyk i 1 pozycja z ilością 2, jedna wolna sztuka → dokładnie 1 sukces, 98 → zatrzymanie na 99; A nie zmienia/nie usuwa pozycji B; pozycja ponad stan; **bez walidatora** baza odrzuca ilość 0, 100, -3 (`23514`), duplikat pary (`23505`), usunięcie produktu z koszyka (`23503`) |
+| `protected-cart.test.ts` (11) | właściciel z sesji; A z `itemId` B → `NOT_FOUND`, B bez zmian; brak cookie, losowy cookie, zmieniony podpis, sesja usunięta w bazie, sesja wygasła, po wylogowaniu → `UNAUTHENTICATED` bez zmian; po ponownym logowaniu koszyk wraca; awaria bazy → `SERVER_ERROR` |
+| `checkout.test.ts` (12), `order-history.test.ts` (4), `sessions.test.ts` (5), `cart-concurrency.test.ts` (5) | rozszerzenia (niżej) |
+
+Wynik: **13 plików, 177 testów jednostkowych** i **13 plików, 166 testów integracyjnych — zaliczone**.
+
+### Wynik sprawdzeń (Lab 09, 2026-12-08, Windows 11, Node 24.1.0, npm 11.6.2, Docker 29.2.1)
+
+| Krok | Wynik |
+| --- | --- |
+| `npm ci`, `prisma generate`, `prisma migrate status` | OK; 5 migracji, baza aktualna |
+| `npm run lint` | OK, bez błędów i ostrzeżeń |
+| `npm run test` / `npm run test:integration` | OK — 177 / 166 testów |
+| `npm run build` + `npm run start` | OK; `/basket`, `/order-history`, `/account`, `/login`, `/api/auth/[...all]` dynamiczne (ƒ) |
+| regresja Lab 07 (produkcja) | kolejność katalogu dla 6 kombinacji filtrów = reguła Lab 06; błędne ID → widok braku produktu; `/catalog/ram/5` → 404; API 200/400 — bez zmian |
+| `GET /api/auth/get-session` bez cookie | `null` |
+| `POST /api/auth/sign-in/social` | przekierowanie do GitHub: `scope=read:user user:email`, `state`, PKCE S256, callback `localhost:3000/api/auth/callback/github` |
+| obcy `callbackURL` / obcy `Origin` z cookie | HTTP 403 / HTTP 403 |
+
+**Scenariusze A/B w wersji produkcyjnej** (Edge przez Playwright, dwa osobne konteksty przeglądarki = dwa profile;
+sesje A i B utworzone przez Better Auth w bazie aplikacji — prawdziwe logowanie GitHub dwóch osób wymaga ich
+poświadczeń, patrz Ograniczenia). Wynik sprawdzany **w bazie**, nie tylko w UI:
+
+| Scenariusz | Wynik |
+| --- | --- |
+| bez sesji: `/basket` | widok „Zaloguj się…” z przyciskiem; brak danych koszyka |
+| A: nowy użytkownik | pusty koszyk, suma 0,00 zł |
+| A: dodanie, zmiana ilości, ponowne dodanie | jedna pozycja na produkt; suma w UI 5759,03 zł = suma z cen w bazie |
+| A: ilość 0, -1, 1.5, 100, ponad stan | komunikat przy polu; koszyk w bazie bez zmian |
+| A podmienia ukryte `itemId` na pozycję B (DevTools) | „Nie znaleziono tej pozycji w Twoim koszyku.”; pozycja B w bazie bez zmian |
+| A odtwarza żądanie Server Action z `itemId` B (surowe POST, zmienione dane) | `NOT_FOUND`; B bez zmian |
+| POST akcji bez cookie / z fałszywym cookie / ze starym cookie po wylogowaniu | `UNAUTHENTICATED`; brak zmian w bazie |
+| wylogowanie A | dane koszyka zostają w bazie; ponowne logowanie A → ten sam koszyk |
+| B usuwa własną pozycję | usunięta; koszyk A bez zmian |
+| restart: stop aplikacji, `docker compose stop/start postgres`, `npm run start` | koszyk B (produkt 9 × 1) w UI i w bazie, ta sama sesja |
+| baza zatrzymana przy działającej aplikacji | `/basket` → „Nie udało się wczytać koszyka”, `/order-history` → „Nie udało się wczytać zamówień”; nigdy „Twój koszyk jest pusty”; w logu `ECONNREFUSED`; po starcie bazy działa bez restartu aplikacji |
+
+Dane prób (użytkownicy `verify_user_a/b`, zamówienie) usunięte po sprawdzeniu, stan katalogu przywrócony seedem.
+
+### Odpowiedzi na pytania (Lab 09)
+
+**Co potwierdza dostawca OAuth, a co musi sprawdzić sklep?** GitHub potwierdza, że osoba zalogowała się na konto
+GitHub i zgodziła się udostępnić profil i e-mail tej aplikacji (kod wymieniany na token, `state` i PKCE wiążą powrót z
+rozpoczętym logowaniem). Nie wie nic o koszykach. Sklep musi przy **każdym** żądaniu sprawdzić własną sesję (podpis
+cookie + wiersz w `session`, termin ważności) i **autoryzować** operację: czy dana pozycja należy do koszyka tego
+użytkownika, czy ilość i produkt są poprawne.
+
+**Konto GitHub, ID użytkownika, token sesji.** `account.accountId` to ID konta u dostawcy (liczba GitHub), z
+`providerId = "github"` — łączy logowanie z użytkownikiem. `user.id` to wewnętrzny, stały identyfikator sklepu (klucz
+obcy `Cart.userId`, `Order.userId`); nie zależy od dostawcy ani od e-maila, który może się zmienić. Token sesji to
+losowy sekret jednego zalogowania (jedno urządzenie), w cookie z podpisem; można go unieważnić bez zmiany
+użytkownika. Dlatego koszyk jest przypięty do `user.id`, a nie do ID GitHub, e-maila ani tokenu.
+
+**Dlaczego poprawny callback nie autoryzuje koszyka?** Callback kończy uwierzytelnienie (kim jest użytkownik) i tworzy
+sesję. Autoryzacja to osobna decyzja przy każdej operacji: zalogowany A nadal nie ma prawa do pozycji B. Callback
+odbywa się raz, a mutacje koszyka przychodzą później, także bez przeglądarki i po unieważnieniu sesji.
+
+**Dlaczego limit ilości nie zapewnia dostępności przy zakupie?** Koszyk nie rezerwuje towaru: między dodaniem a
+zakupem inni klienci mogą kupić produkt. Limit 99 i sprawdzenie stanu przy zapisie mówią tylko o chwili zapisu. O
+dostępności decyduje warunkowe zmniejszenie stanu w transakcji checkoutu.
+
+**Co wymusza unikalna para i dlaczego nie zastępuje kontroli właściciela?** `UNIQUE (cartId, productId)` gwarantuje
+jedną pozycję na produkt w koszyku — także przy równoległych zapisach (podstawa `ON CONFLICT`). Nie mówi nic o tym,
+**kto** zmienia pozycję: `UPDATE … WHERE id = itemId` bez warunku właściciela zmieniłby pozycję B poprawnie z punktu
+widzenia ograniczeń.
+
+**Dlaczego cena z przeglądarki nie jest wiarygodna?** Formularz, ukryte pole i ciało żądania kontroluje użytkownik —
+może wysłać dowolną wartość (DevTools, `curl`). Cena może też być nieaktualna. Serwer liczy cenę i sumę z bieżącego
+wiersza `Product`, a przy zakupie zapisuje snapshot.
+
+**Dlaczego `use server` nie oznacza autoryzacji?** Dyrektywa tworzy publiczny endpoint HTTP (POST z nagłówkiem
+`Next-Action`), który może wywołać każdy, kto zna jego ID (jest w kodzie strony). Nie sprawdza sesji ani uprawnień —
+to musi zrobić kod akcji (`asOwner`).
+
+**Jak wywołać akcję mimo ukrytego przycisku?** Odczytać ID akcji z bundla lub z ruchu sieciowego i wysłać POST z innym
+`FormData` (`fetch`, `curl`, DevTools „Edit and resend”), zmienić atrybut ukrytego pola lub usunąć `disabled`. Tak
+właśnie testowałem: odtworzenie żądania z `itemId` B.
+
+**Co się stanie przy podmianie `itemId`?** `updateMany/deleteMany where { id: itemId, cart: { userId: sesja } }` zmienia
+0 wierszy → `NOT_FOUND` „Nie znaleziono tej pozycji w Twoim koszyku.” — ta sama odpowiedź co dla nieistniejącego ID; pozycja B bez zmian,
+brak informacji, że ID istnieje.
+
+**Ochrona mutacji koszyka.** Endpointy Better Auth mają własną ochronę (origin, `state`). Server Actions mają
+mechanizm Next.js: tylko POST, porównanie nagłówka `Origin` z `Host` (inne pochodzenie → odrzucenie), cookie sesji
+`SameSite=Lax` i `HttpOnly`. Nie dodawałem własnego API — przy Route Handlerze trzeba by sprawdzać origin samodzielnie.
+
+### Rozszerzenia (Lab 09)
+
+#### Checkout transakcyjny
+
+- `lib/orders/checkout.ts` → `checkoutForUser(db, userId, requestKey)`; wywoływany wyłącznie przez `myCart.checkout`.
+- `requestKey` — UUID generowany przy renderowaniu `/basket` (`randomUUID()`), ukryte pole formularza;
+  `UNIQUE (userId, requestKey)`. Ponowienie z tym samym kluczem zwraca istniejące zamówienie (`replayed`); dwa
+  równoległe identyczne żądania → jedno wstawienie, drugie dostaje `P2002` i odczytuje zamówienie zwycięzcy.
+- Jedna `$transaction`:
+  1. pozycje koszyka właściciela (z sesji);
+  2. dla każdej pozycji, w kolejności `productId` (stała kolejność blokad — bez zakleszczeń):
+     `UPDATE "Product" SET amount = amount - q WHERE id = $1 AND amount >= q RETURNING name, code, price` — warunkowe
+     zmniejszenie stanu i snapshot ceny/nazwy/kodu z tej samej, zablokowanej wersji wiersza;
+  3. numer `ZAM-RRRR-NNNNNN` z `nextval('order_number_seq')`;
+  4. `Order` + `OrderItem` (snapshot, `BIGINT` sumy);
+  5. `deleteMany` pozycji tego koszyka.
+  Brak stanu w jednej pozycji → `CheckoutAbort` → wycofanie **całości** (stan innych produktów i koszyk bez zmian).
+- Historia zachowana przez `SetNull` + snapshot (z Lab 08); zamówienia mają status `PENDING`, płatności brak.
+- Po sukcesie `redirect("/order-history/<numer>?placed=1")` — strona zamówienia z potwierdzeniem. (Pierwsza wersja
+  pokazywała komunikat w formularzu koszyka, ale opróżniony koszyk odmontowywał formularz razem z komunikatem —
+  poprawione w osobnym commicie.)
+- `checkout.test.ts`: snapshot, stan zmniejszony, koszyk tylko właściciela opróżniony; ponowienie sekwencyjne i
+  równoległe → jedno zamówienie; **dwóch kupujących ostatnią sztukę → dokładnie jeden sukces**; brak stanu → pełne
+  wycofanie; późniejsza zmiana ceny/nazwy nie zmienia zamówienia; duże sumy dokładne; pusty koszyk odrzucony; bez
+  sesji odmowa.
+- Produkcja: checkout → `/order-history/ZAM-2026-001001?placed=1`; odtworzenie tego samego żądania (ten sam klucz) →
+  nadal 1 zamówienie; stan produktów 5 i 30: 26/60 → 24/59; koszyk A pusty.
+
+#### Historia użytkownika
+
+- `/order-history` — lista własnych zamówień (od najnowszych), `/order-history/[number]` — pozycje z ceną z chwili
+  zakupu. `getOrderForUser` sprawdza format numeru i szuka `findFirst({ where: { number, userId } })` — cudzy numer
+  daje ten sam `null` → `notFound()` co numer nieistniejący.
+- Fixture: zamówienia `ZAM-2026-000001…004` (użytkownik demo A) i `000005…006` (użytkownik demo B) z seeda.
+  Do demonstracji z kontami GitHub: `npm run orders:attach -- a <email>` przenosi **tylko** numery z fixture na
+  użytkownika, który ma wiersz `account` z `providerId = "github"`; `--detach` oddaje je kontu demo. To lokalny
+  skrypt administratora, nie formularz.
+- `order-history.test.ts`: tylko własne zamówienia; numer B dla A → `null` jak nieistniejący; zmiana ceny i nazwy
+  produktu oraz usunięcie produktu (`productId → NULL`) nie zmieniają historii; bez sesji niedostępne.
+- Produkcja: A widzi swoje zamówienie (2 pozycje, 5759,03 zł); B otwiera URL zamówienia A → „Nie znaleziono
+  zamówienia” (ten sam widok co `ZAM-2026-999999`), żadnych danych A; historia B pusta.
+
+#### Sesje na wielu urządzeniach
+
+- `/account`: lista aktywnych sesji (urządzenie z User-Agent, data utworzenia, „— to urządzenie”) bez tokenów i ID;
+  przyciski „Wyloguj to urządzenie” (`signOut`), „Wyloguj pozostałe urządzenia” (`revokeOtherSessions`), „Wyloguj
+  wszędzie” (`revokeSessions`).
+- `sessions.test.ts`: wylogowanie laptopa nie dotyka telefonu (koszyk dalej działa); `revokeOtherSessions` zostawia
+  bieżące urządzenie; `revokeSessions` odcina wszystkie, dane koszyka zostają.
+- **Wpływ cache sesji** (test): z `cookieCache.enabled: true` serwer dokłada podpisane cookie `session_data`; po
+  usunięciu sesji w bazie (unieważnienie z innego urządzenia) `getSession` **nadal zwraca sesję** z cache — aż do
+  `maxAge`. Z konfiguracją aplikacji (cache wyłączony) to samo cookie jest odrzucane natychmiast. Cache oszczędza
+  zapytanie przy każdym żądaniu kosztem opóźnionego unieważnienia — dla koszyka i zamówień wybieram natychmiastowe.
+- Produkcja: dwie sesje A; po „Wyloguj pozostałe urządzenia” drugi profil dostaje na `/basket` widok logowania
+  zamiast koszyka, a bieżący nadal ma swoje pozycje.
+
+#### Zapis współbieżny
+
+`cart-concurrency.test.ts`: **dwie prawdziwe sesje tego samego użytkownika** („laptop” i „telefon”), każda przez
+warstwę chronioną; 25 powtórzeń każdego wyścigu.
+
+| Konflikt | Polityka | Sprawdzone |
+| --- | --- | --- |
+| `setQuantity` vs `setQuantity` | wygrywa ostatni zatwierdzony zapis; każdy zapis atomowo sprawdza właściciela, zakres i stan | obie odpowiedzi `ok`, wynik zawsze jedną z żądanych wartości, jedna pozycja |
+| `setQuantity` ponad stan vs poprawny | zapis ponad stan odrzucony w tym samym `UPDATE` | `INSUFFICIENT_STOCK` z `available`, zostaje poprawna wartość |
+| `setQuantity` vs `removeItem` | kto pierwszy zatwierdzi; `UPDATE` nigdy nie wskrzesza usuniętej pozycji | pozycja zawsze usunięta; spóźniona zmiana → `NOT_FOUND` |
+| `addProduct` vs `removeItem` | usunięcie albo ponowne utworzenie z ilością 1 | nigdy dwie pozycje |
+| 10 równoległych `addProduct`, stan 6 | — | dokładnie 6 sukcesów, ilość 6 |
+
+Rozkład kolejności zatwierdzeń (50 rund, lokalnie): `set(3)` vs `set(7)` → końcowo 7: 46, 3: 4; `set(9)` vs
+`remove` → zmiana, potem usunięcie: 32, `NOT_FOUND`: 18; `add` vs `remove` → ponowne utworzenie z ilością 1: 50.
+Wynik zależy od harmonogramu, ale niezmienniki (jedna pozycja, ilość 1…99 i ≤ stan) zawsze są spełnione.
+
+**Dlaczego blokada przycisku nie wystarcza?** `disabled` działa w jednej karcie jednej przeglądarki. Ten sam użytkownik
+ma drugą kartę, telefon albo wysyła POST bezpośrednio — przycisk tych żądań nie widzi. Konflikt musi rozstrzygnąć baza
+(warunkowe polecenia, unikalna para, blokada wiersza).
+
+### Ograniczenia (Lab 09)
+
+- **OAuth z dwoma prawdziwymi kontami:** konfiguracja działa do momentu przekierowania na GitHub (sprawdzone), ale
+  pełne logowanie wymaga zarejestrowanej OAuth App i poświadczeń użytkowników — w `.env` muszą być prawdziwe
+  `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET`. Scenariusze A/B powyżej używają sesji utworzonych przez Better Auth
+  (te same tabele, to samo podpisane cookie); prezentację z dwoma kontami GitHub wykonuję na zajęciach.
+- Sesje z `testUtils` nie mają User-Agent — w `/account` są opisane jako „nieznane urządzenie”.
+- `@better-auth/prisma-adapter@1.7.14` (wersja z polecenia) zależy od `@better-auth/core@1.7.30`, a `better-auth@1.7.7`
+  od `core@1.7.7` — w `node_modules` są dwie kopie. Działa (testy i produkcja), ale przy aktualizacji warto wyrównać
+  wersje.
+- Koszyk nie rezerwuje towaru; dostępność gwarantuje dopiero checkout.
+- Numer zamówienia z sekwencji: maksymalnie 999 999 zamówień (`NO CYCLE` — potem błąd, nie powtórzenie numeru); luki
+  w numeracji po wycofanych transakcjach są normalne.
+- Server Actions polegają na sprawdzaniu `Origin` przez Next.js; za reverse proxy trzeba ustawić
+  `serverActions.allowedOrigins` (Lab 10).
+
+### Źródła (Lab 09)
+
+- Better Auth: [Instalacja](https://www.better-auth.com/docs/installation), [Adapter Prisma](https://www.better-auth.com/docs/adapters/prisma),
+  [Next.js](https://www.better-auth.com/docs/integrations/next), [GitHub](https://www.better-auth.com/docs/authentication/github),
+  [CLI](https://www.better-auth.com/docs/concepts/cli), [Model danych](https://www.better-auth.com/docs/concepts/database),
+  [Sesje](https://www.better-auth.com/docs/concepts/session-management), [Bezpieczeństwo](https://www.better-auth.com/docs/reference/security),
+  [Wydanie 1.7.7](https://github.com/better-auth/better-auth/releases/tag/v1.7.7)
+- GitHub: [Tworzenie OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app),
+  [Zakresy OAuth](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps),
+  [OAuth App a GitHub App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps)
+- Next.js: [Uwierzytelnianie](https://nextjs.org/docs/app/guides/authentication), [Bezpieczeństwo danych](https://nextjs.org/docs/app/guides/data-security),
+  [`use server`](https://nextjs.org/docs/app/api-reference/directives/use-server), [`revalidatePath`](https://nextjs.org/docs/app/api-reference/functions/revalidatePath),
+  [`redirect`](https://nextjs.org/docs/app/api-reference/functions/redirect)
+- Prisma 7: [Transakcje](https://www.prisma.io/docs/orm/prisma-client/queries/transactions),
+  [Akcje referencyjne](https://www.prisma.io/docs/orm/prisma-schema/data-model/relations/referential-actions),
+  [`migrate diff`](https://www.prisma.io/docs/orm/reference/prisma-cli-reference#migrate-diff)
+- PostgreSQL 17: [`INSERT … ON CONFLICT`](https://www.postgresql.org/docs/17/sql-insert.html),
+  [Ograniczenia](https://www.postgresql.org/docs/17/ddl-constraints.html), [Izolacja transakcji](https://www.postgresql.org/docs/17/transaction-iso.html),
+  [`CREATE SEQUENCE`](https://www.postgresql.org/docs/17/sql-createsequence.html)
 
 ## Lab 08 — PostgreSQL i Prisma
 

@@ -5,6 +5,7 @@ import "server-only";
 // No operation exposed to the browser accepts a user id, cart id or price; the data module
 // (cart-service.ts) only ever receives the id resolved here.
 import type { PrismaClient } from "@/lib/generated/prisma/client";
+import { logServerError } from "@/lib/log";
 import { checkoutForUser } from "@/lib/orders/checkout";
 import { addProductForUser, getCartForUser, removeItemForUser, setQuantityForUser } from "./cart-service";
 import { failure, type CartResult, type CartView } from "./cart-types";
@@ -43,7 +44,7 @@ export function createProtectedCart({ db, getSessionUserId }: ProtectedCartDeps)
       if (!userId) return failure("UNAUTHENTICATED", UNAUTHENTICATED_MESSAGE);
       return await operation(userId);
     } catch (error) {
-      console.error("Cart operation failed", error);
+      logServerError("cart.mutation", error);
       return failure("SERVER_ERROR", SERVER_ERROR_MESSAGE);
     }
   }

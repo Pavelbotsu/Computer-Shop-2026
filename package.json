@@ -16,6 +16,7 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "remote:db": "tsx scripts/remote-db.ts",
     "stock:set": "tsx scripts/set-stock.ts",
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "bench:explain": "tsx scripts/explain-catalog.ts",

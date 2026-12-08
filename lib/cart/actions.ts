@@ -8,6 +8,7 @@
 // Next.js additionally accepts Server Action POSTs only when Origin matches Host (CSRF protection
 // of this mechanism); Better Auth's own checks cover /api/auth only.
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { CartActionState } from "./action-state";
 import type { CartResult } from "./cart-types";
 import { myCart } from "./my-cart";
@@ -32,11 +33,14 @@ export async function setQuantityAction(_previous: CartActionState, form: FormDa
 }
 
 export async function checkoutAction(_previous: CartActionState, form: FormData): Promise<CartActionState> {
+  // Expected problems (empty cart, missing stock, no session) come back as a controlled state.
   const result = await myCart.checkout(form.get("requestKey"));
   if (!result.ok) return toState(result);
   revalidatePath("/basket");
   revalidatePath("/order-history");
-  return { ...toState(result), orderNumber: result.value.number };
+  // The emptied cart would unmount the form and its message, so show the placed order instead.
+  // redirect() throws NEXT_REDIRECT on purpose - it is called outside any try/catch.
+  redirect(`/order-history/${result.value.number}?placed=1`);
 }
 
 export async function removeItemAction(_previous: CartActionState, form: FormData): Promise<CartActionState> {

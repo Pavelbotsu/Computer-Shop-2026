@@ -10,8 +10,9 @@ export const metadata: Metadata = { title: "Zamówienie" };
 
 // One order of the session owner. Another user's order number gives exactly the same "not found"
 // as a number that does not exist - the page reveals nothing about other users.
-export default async function OrderPage({ params }: PageProps<"/order-history/[number]">) {
+export default async function OrderPage({ params, searchParams }: PageProps<"/order-history/[number]">) {
   const { number } = await params;
+  const { placed } = await searchParams;
   const order = await myOrders.get(number);
 
   if (order === undefined) {
@@ -25,6 +26,11 @@ export default async function OrderPage({ params }: PageProps<"/order-history/[n
         <Link href="/order-history">← Historia zamówień</Link>
       </p>
       <h1 id="order-title">Zamówienie {order.number}</h1>
+      {placed === "1" && (
+        <p className="notice" role="status">
+          Dziękujemy! Zamówienie zostało złożone. Płatność nie jest jeszcze obsługiwana.
+        </p>
+      )}
       <p className="muted">
         <time dateTime={order.placedAt}>{formatDate(order.placedAt)}</time> · status: {ORDER_STATUS_LABELS[order.status]}
       </p>

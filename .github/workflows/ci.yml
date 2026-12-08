@@ -1,0 +1,59 @@
+# Lab 10: quality gate. Every push and every PR to main runs lint, unit tests, integration tests on a
+# fresh PostgreSQL 17 (a CI-only database that is created and thrown away with the job) and the build.
+# Next.js 16 does not lint during `next build`, so lint is a separate step.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # CI-only values: the database lives in the job's service container, the auth values only have
+  # to pass validation - no real secret and no production resource is reachable from these jobs.
+  DATABASE_URL: postgresql://shop:ci-only-password@localhost:5432/computer_shop
+  TEST_DATABASE_URL: postgresql://shop:ci-only-password@localhost:5432/computer_shop_test
+  BETTER_AUTH_SECRET: ci-only-not-a-secret-Xq7Lm2Rv9Pz4Wk8Ns1Bd6Hf3J
+  BETTER_AUTH_URL: http://localhost:3000
+  GITHUB_CLIENT_ID: ci-only-client-id
+  GITHUB_CLIENT_SECRET: ci-only-client-secret
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  checks:
+    name: Lint, tests, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: computer_shop
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U shop -d computer_shop"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: node --version && npm --version
+      - run: npm ci
+      - run: npx --no-install prisma generate
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run test:integration
+      - run: npm run build

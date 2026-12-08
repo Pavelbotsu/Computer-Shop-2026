@@ -1,5 +1,6 @@
 import { parseProductCriteria } from "@/lib/products/criteria";
 import { productRepository } from "@/lib/products/repository";
+import { logServerError } from "@/lib/log";
 
 /**
  * GET /api/products?type=cpu|gpu|ram|disk&stock=all|available|unavailable&sort=name|newest
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     const products = await productRepository.getProducts(parsed.criteria);
     return Response.json(products);
   } catch (error) {
-    console.error("GET /api/products failed", error);
+    logServerError("api.products", error);
     return Response.json({ error: "Internal server error" }, { status: 500 });
   }
 }

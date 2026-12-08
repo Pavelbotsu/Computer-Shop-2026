@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:deploy": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
@@ -15,8 +16,10 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "remote:db": "tsx scripts/remote-db.ts",
     "stock:set": "tsx scripts/set-stock.ts",
     "test:integration": "vitest run --config vitest.integration.config.mts",
+    "test:e2e": "playwright test",
     "bench:explain": "tsx scripts/explain-catalog.ts",
     "race:reserve": "tsx scripts/reserve-race.ts",
     "orders:attach": "tsx scripts/attach-demo-orders.ts"
@@ -25,6 +28,7 @@
     "@better-auth/prisma-adapter": "1.7.14",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@vercel/functions": "3.12.2",
     "better-auth": "1.7.7",
     "dotenv": "18.0.10",
     "next": "16.3.8",
@@ -34,6 +38,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^24.19.2",
     "@types/pg": "8.23.1",
@@ -50,7 +55,7 @@
     "vitest": "^5.1.0"
   },
   "engines": {
-    "node": ">=24 <25"
+    "node": "24.x"
   },
   "type": "module"
 }

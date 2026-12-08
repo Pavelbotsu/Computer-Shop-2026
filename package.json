@@ -18,7 +18,8 @@
     "stock:set": "tsx scripts/set-stock.ts",
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "bench:explain": "tsx scripts/explain-catalog.ts",
-    "race:reserve": "tsx scripts/reserve-race.ts"
+    "race:reserve": "tsx scripts/reserve-race.ts",
+    "orders:attach": "tsx scripts/attach-demo-orders.ts"
   },
   "dependencies": {
     "@better-auth/prisma-adapter": "1.7.14",

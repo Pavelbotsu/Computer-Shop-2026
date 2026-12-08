@@ -37,10 +37,10 @@ beforeAll(async () => {
 afterAll(() => prisma.$disconnect());
 
 describe("demo orders", () => {
-  it("creates four deterministic orders once; a second seed creates none", async () => {
-    expect(await seedDemoOrders(prisma)).toBe(4);
+  it("creates the deterministic demo orders once; a second seed creates none", async () => {
+    expect(await seedDemoOrders(prisma)).toBe(DEMO_ORDERS.length);
     expect(await seedDemoOrders(prisma)).toBe(0);
-    expect(await prisma.order.count()).toBe(4);
+    expect(await prisma.order.count()).toBe(DEMO_ORDERS.length);
 
     const first = (await orderValues())[0];
     expect(first.number).toBe(DEMO_ORDERS[0].number);

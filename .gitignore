@@ -52,3 +52,6 @@ CLAUDE.md
 
 # helper output of `npx --no-install auth generate` - merged into prisma/schema.prisma, never active
 /auth.prisma
+
+# local, uncommitted helper scripts
+*.local.ts

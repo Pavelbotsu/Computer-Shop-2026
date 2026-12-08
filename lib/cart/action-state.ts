@@ -6,6 +6,8 @@ export interface CartActionState {
   message: string;
   code?: CartErrorCode;
   field?: CartField;
+  /** Number of the order placed by checkout (only on success). */
+  orderNumber?: string;
   /** Time of the response, so the UI can react even to a repeated identical message. */
   at: number;
 }

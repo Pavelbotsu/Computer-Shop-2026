@@ -5,6 +5,7 @@ import "server-only";
 // No operation exposed to the browser accepts a user id, cart id or price; the data module
 // (cart-service.ts) only ever receives the id resolved here.
 import type { PrismaClient } from "@/lib/generated/prisma/client";
+import { checkoutForUser } from "@/lib/orders/checkout";
 import { addProductForUser, getCartForUser, removeItemForUser, setQuantityForUser } from "./cart-service";
 import { failure, type CartResult, type CartView } from "./cart-types";
 
@@ -60,6 +61,8 @@ export function createProtectedCart({ db, getSessionUserId }: ProtectedCartDeps)
     addProduct: (productId: unknown) => asOwner((userId) => addProductForUser(db(), userId, productId)),
     setQuantity: (itemId: unknown, quantity: unknown) => asOwner((userId) => setQuantityForUser(db(), userId, itemId, quantity)),
     removeItem: (itemId: unknown) => asOwner((userId) => removeItemForUser(db(), userId, itemId)),
+    /** Checkout extension: places the order for the session owner's cart only. */
+    checkout: (requestKey: unknown) => asOwner((userId) => checkoutForUser(db(), userId, requestKey)),
   };
 }
 

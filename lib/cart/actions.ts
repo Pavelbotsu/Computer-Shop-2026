@@ -31,6 +31,14 @@ export async function setQuantityAction(_previous: CartActionState, form: FormDa
   return afterWrite(await myCart.setQuantity(form.get("itemId"), form.get("quantity")));
 }
 
+export async function checkoutAction(_previous: CartActionState, form: FormData): Promise<CartActionState> {
+  const result = await myCart.checkout(form.get("requestKey"));
+  if (!result.ok) return toState(result);
+  revalidatePath("/basket");
+  revalidatePath("/order-history");
+  return { ...toState(result), orderNumber: result.value.number };
+}
+
 export async function removeItemAction(_previous: CartActionState, form: FormData): Promise<CartActionState> {
   return afterWrite(await myCart.removeItem(form.get("itemId")));
 }

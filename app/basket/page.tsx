@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import SignInPrompt from "@/components/auth/SignInPrompt";
 import CartLineControls from "@/components/cart/CartLineControls";
+import CheckoutForm from "@/components/cart/CheckoutForm";
 import { myCart } from "@/lib/cart/my-cart";
 import { formatPrice } from "@/lib/format";
 import { productImageAlt } from "@/lib/products/images";
@@ -87,6 +89,8 @@ export default async function BasketPage() {
         <p className="m-0 text-xl">
           Suma: <strong>{formatPrice(cart.totalGrosze)}</strong>
         </p>
+        {/* A fresh idempotency key per render of the cart (checkout extension). */}
+        <CheckoutForm requestKey={randomUUID()} disabled={cart.hasProblems} />
       </div>
     </section>
   );

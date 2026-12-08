@@ -192,8 +192,14 @@ model Order {
   /// Sum of the line totals in grosze. BIGINT: sums of int4 prices x quantities exceed int4.
   totalGrosze BigInt
   placedAt    DateTime    @db.Timestamptz(3)
+  /// Lab 09 checkout: idempotency key generated with the checkout form. Repeating the same request
+  /// (double click, network retry) finds the existing order instead of creating a second one.
+  /// NULL for orders not created by checkout (demo fixtures); NULLs never collide in a UNIQUE index.
+  requestKey  String?     @db.Uuid
   items       OrderItem[]
 
+  /// One order per (user, request key).
+  @@unique([userId, requestKey])
   /// "Order history of a user, newest first".
   @@index([userId, placedAt(sort: Desc)])
 }

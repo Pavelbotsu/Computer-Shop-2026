@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatPrice } from "@/lib/format";
 import { productImageAlt } from "@/lib/products/images";
 import { PRODUCT_TYPE_LABELS, type Product } from "@/lib/products/types";
+import AddToCartButton from "@/components/cart/AddToCartButton";
 import DescriptionToggle from "./DescriptionToggle";
 import styles from "./products.module.css";
 
@@ -42,6 +43,7 @@ export default function ProductCard({ product }: { product: Product }) {
           </div>
         </dl>
         <DescriptionToggle description={product.description} />
+        <AddToCartButton productId={product.id} available={inStock} returnTo={`/product-list/${product.id}`} />
       </div>
     </article>
   );

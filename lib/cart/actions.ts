@@ -8,18 +8,9 @@
 // Next.js additionally accepts Server Action POSTs only when Origin matches Host (CSRF protection
 // of this mechanism); Better Auth's own checks cover /api/auth only.
 import { revalidatePath } from "next/cache";
-import type { CartErrorCode, CartField, CartResult } from "./cart-types";
+import type { CartActionState } from "./action-state";
+import type { CartResult } from "./cart-types";
 import { myCart } from "./my-cart";
-
-/** Serializable state for useActionState. */
-export interface CartActionState {
-  status: "idle" | "success" | "error";
-  message: string;
-  code?: CartErrorCode;
-  field?: CartField;
-  /** Bumped on every response so the UI can react even to a repeated identical message. */
-  at: number;
-}
 
 function toState(result: CartResult<unknown>): CartActionState {
   if (result.ok) return { status: "success", message: result.message ?? "Zapisano.", at: Date.now() };

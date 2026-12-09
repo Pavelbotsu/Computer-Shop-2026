@@ -129,11 +129,15 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm install --global vercel@68.7.0
-      # Production variables come from Vercel (they never pass through this repository).
-      - run: vercel pull --yes --environment=production
-      - run: vercel build --prod
+      # Remote build on Vercel: Sensitive variables (DATABASE_URL, BETTER_AUTH_SECRET,
+      # GITHUB_CLIENT_SECRET) are readable only inside Vercel's own build - `vercel pull` returns
+      # placeholders - so production secrets never reach this runner. Only the commit SHA goes in.
       - id: deploy
-        run: echo "url=$(vercel deploy --prebuilt --prod)" >> "$GITHUB_OUTPUT"
+        run: |
+          vercel deploy --prod --yes --json --build-env GITHUB_SHA="$GITHUB_SHA" > "$RUNNER_TEMP/deploy.json"
+          url=$(jq -r '.deployment.url // .url // empty' "$RUNNER_TEMP/deploy.json")
+          test -n "$url" || { cat "$RUNNER_TEMP/deploy.json"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Smoke test of the stable domain at this commit
         run: node scripts/smoke.mjs "https://$PRODUCTION_HOST" "$GITHUB_SHA"
       - name: Summary
@@ -172,11 +176,13 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm install --global vercel@68.7.0
-      # Preview variables = the staging database, staging OAuth App and staging secret.
-      - run: vercel pull --yes --environment=preview
-      - run: vercel build
+      # Remote build with the Preview variables = staging database, staging OAuth App and secret.
       - id: deploy
-        run: echo "url=$(vercel deploy --prebuilt)" >> "$GITHUB_OUTPUT"
+        run: |
+          vercel deploy --yes --json --build-env GITHUB_SHA="$GITHUB_SHA" > "$RUNNER_TEMP/deploy.json"
+          url=$(jq -r '.deployment.url // .url // empty' "$RUNNER_TEMP/deploy.json")
+          test -n "$url" || { cat "$RUNNER_TEMP/deploy.json"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Point the stable staging domain at this deployment
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}

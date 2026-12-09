@@ -133,7 +133,11 @@ jobs:
       # GITHUB_CLIENT_SECRET) are readable only inside Vercel's own build - `vercel pull` returns
       # placeholders - so production secrets never reach this runner. Only the commit SHA goes in.
       - id: deploy
-        run: echo "url=$(vercel deploy --prod --yes --build-env GITHUB_SHA="$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+        run: |
+          vercel deploy --prod --yes --json --build-env GITHUB_SHA="$GITHUB_SHA" > "$RUNNER_TEMP/deploy.json"
+          url=$(jq -r '.deployment.url // .url // empty' "$RUNNER_TEMP/deploy.json")
+          test -n "$url" || { cat "$RUNNER_TEMP/deploy.json"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Smoke test of the stable domain at this commit
         run: node scripts/smoke.mjs "https://$PRODUCTION_HOST" "$GITHUB_SHA"
       - name: Summary
@@ -174,7 +178,11 @@ jobs:
       - run: npm install --global vercel@68.7.0
       # Remote build with the Preview variables = staging database, staging OAuth App and secret.
       - id: deploy
-        run: echo "url=$(vercel deploy --yes --build-env GITHUB_SHA="$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+        run: |
+          vercel deploy --yes --json --build-env GITHUB_SHA="$GITHUB_SHA" > "$RUNNER_TEMP/deploy.json"
+          url=$(jq -r '.deployment.url // .url // empty' "$RUNNER_TEMP/deploy.json")
+          test -n "$url" || { cat "$RUNNER_TEMP/deploy.json"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Point the stable staging domain at this deployment
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
